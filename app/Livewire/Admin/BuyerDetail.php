@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Actions\ApproveBuyerAction;
 use App\Models\BuyerProfile;
 use App\Models\Country;
 use App\Models\User;
@@ -57,6 +58,34 @@ class BuyerDetail extends Component
         $this->buyerProfile->update($validated);
 
         $this->dispatch('toast', message: __('admin.profile_edit.saved'), type: 'success');
+    }
+
+    /**
+     * The detail-page entry point for approving a pending buyer -- the
+     * admin's "new buyer registered" email links to this page. Same
+     * ApproveBuyerAction and 'approve' policy as BuyerMaster::approveBuyer();
+     * this only adds a second place to trigger it.
+     *
+     * Already approved (e.g. a double click, or approved from the list in
+     * another tab): a no-op, so the original approver/date and the buyer's
+     * single "you're approved" email are never repeated.
+     */
+    public function approve(ApproveBuyerAction $action): void
+    {
+        $this->authorize('approve', $this->buyerProfile);
+
+        if ($this->buyerProfile->fresh()?->isApproved()) {
+            $this->buyerProfile->refresh();
+
+            return;
+        }
+
+        /** @var User $admin */
+        $admin = auth()->user();
+
+        $this->buyerProfile = $action->execute($this->buyerProfile, $admin);
+
+        $this->dispatch('toast', message: __('admin.buyer_detail.approval.approved_toast'), type: 'success');
     }
 
     public function render(): View

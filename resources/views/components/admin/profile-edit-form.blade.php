@@ -5,6 +5,10 @@
 
     <h1 class="mt-2 text-2xl font-semibold text-ink">{{ $title }}</h1>
 
+    {{-- Optional caller-supplied panel under the title (e.g. the buyer
+    detail's approval status) -- empty for callers that pass nothing. --}}
+    {{ $slot }}
+
     <div class="mt-6 rounded-lg border border-line bg-surface p-6 shadow-sm">
         <h2 class="text-base font-semibold text-ink">{{ __('admin.profile_edit.account_section') }}</h2>
 

@@ -135,6 +135,17 @@ return [
     // the account block's labels are domain-agnostic (name/email mean the
     // same thing for a vendor or a buyer), unlike the editable fields below
     // it, which each caller supplies its own labels/fields for.
+    // Buyer detail page: approval status + Approve (BuyerDetail::approve()).
+    'buyer_detail' => [
+        'approval' => [
+            'pending' => 'This buyer is awaiting approval and cannot create part requests until approved.',
+            'unverified_note' => 'They also still need to verify their email address before they can create requests.',
+            'approved' => 'Approved :date.',
+            'approved_by' => 'Approved :date by :admin.',
+            'approved_toast' => 'Buyer approved. They have been notified by email.',
+        ],
+    ],
+
     'profile_edit' => [
         'edit_link' => 'Edit',
         'account_section' => 'Account',

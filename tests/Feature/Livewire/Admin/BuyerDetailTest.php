@@ -4,7 +4,9 @@ use App\Livewire\Admin\BuyerDetail;
 use App\Models\BuyerProfile;
 use App\Models\Country;
 use App\Models\User;
+use App\Notifications\BuyerApprovedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -125,4 +127,84 @@ it('rejects empty required fields', function () {
 
 it('never accepts member_code as an editable field', function () {
     expect(property_exists(BuyerDetail::class, 'member_code'))->toBeFalse();
+});
+
+// --- approval from the detail page (the registration email links here) ------
+
+it('shows a pending buyer as pending, with an Approve button', function () {
+    $admin = User::factory()->admin()->create();
+    $profile = BuyerProfile::factory()->pending()->create();
+
+    Livewire::actingAs($admin)
+        ->test(BuyerDetail::class, ['buyerProfile' => $profile])
+        ->assertSee(__('admin.buyer_master.approval.pending_badge'))
+        ->assertSee(__('admin.buyer_detail.approval.pending'))
+        ->assertSeeHtml('wire:click="approve"');
+});
+
+it('approves a pending buyer from the detail page via ApproveBuyerAction', function () {
+    Notification::fake();
+    $admin = User::factory()->admin()->create(['name' => 'Aiko Admin']);
+    $profile = BuyerProfile::factory()->pending()->create();
+
+    Livewire::actingAs($admin)
+        ->test(BuyerDetail::class, ['buyerProfile' => $profile])
+        ->call('approve')
+        ->assertDispatched('toast', type: 'success')
+        ->assertSee(__('admin.buyer_master.approval.approved_badge'))
+        ->assertSee('Aiko Admin')
+        ->assertDontSeeHtml('wire:click="approve"');
+
+    $profile->refresh();
+
+    expect($profile->isApproved())->toBeTrue()
+        ->and($profile->approved_by)->toBe($admin->id);
+
+    Notification::assertSentToTimes($profile->user, BuyerApprovedNotification::class, 1);
+});
+
+it('shows an approved buyer as approved, with no Approve button', function () {
+    $admin = User::factory()->admin()->create();
+    $profile = BuyerProfile::factory()->create(['approved_at' => now(), 'approved_by' => $admin->id]);
+
+    Livewire::actingAs($admin)
+        ->test(BuyerDetail::class, ['buyerProfile' => $profile])
+        ->assertSee(__('admin.buyer_master.approval.approved_badge'))
+        ->assertDontSee(__('admin.buyer_detail.approval.pending'))
+        ->assertDontSeeHtml('wire:click="approve"');
+});
+
+it('does nothing when approving a buyer someone already approved -- no second email, approver unchanged', function () {
+    Notification::fake();
+    $firstAdmin = User::factory()->admin()->create();
+    $secondAdmin = User::factory()->admin()->create();
+    $profile = BuyerProfile::factory()->pending()->create();
+
+    // Page open while the buyer is still pending...
+    $component = Livewire::actingAs($secondAdmin)->test(BuyerDetail::class, ['buyerProfile' => $profile]);
+
+    // ...meanwhile someone approves them from the list.
+    $profile->update(['approved_at' => now()->subMinute(), 'approved_by' => $firstAdmin->id]);
+
+    $component->call('approve')->assertNotDispatched('toast');
+
+    expect($profile->fresh()->approved_by)->toBe($firstAdmin->id);
+    Notification::assertNothingSent();
+});
+
+it('reminds the admin that a pending buyer still has to verify their email', function () {
+    $admin = User::factory()->admin()->create();
+    $profile = BuyerProfile::factory()->pending()->for(User::factory()->buyer()->unverified())->create();
+
+    Livewire::actingAs($admin)
+        ->test(BuyerDetail::class, ['buyerProfile' => $profile])
+        ->assertSee(__('admin.buyer_detail.approval.unverified_note'));
+});
+
+it('lets only an admin approve -- the same policy as the list', function () {
+    $profile = BuyerProfile::factory()->pending()->create();
+
+    expect(User::factory()->admin()->create()->can('approve', $profile))->toBeTrue()
+        ->and($profile->user->can('approve', $profile))->toBeFalse()
+        ->and(User::factory()->vendor()->create()->can('approve', $profile))->toBeFalse();
 });
