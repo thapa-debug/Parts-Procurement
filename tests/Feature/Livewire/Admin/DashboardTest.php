@@ -125,7 +125,7 @@ it('is the admin landing page at /admin, with Dashboard first in the nav, in the
         ->get(route('admin.dashboard'))
         ->assertOk()
         ->assertSeeInOrder([__('app.nav.dashboard'), __('app.nav.requests')])
-        ->assertSee('<main class="mx-auto max-w-[96rem] px-6 py-10">', false);
+        ->assertSee('<main class="mx-auto max-w-[96rem] px-6 pt-7 pb-12">', false);
 
     expect(route('admin.dashboard', absolute: false))->toBe('/admin');
 });

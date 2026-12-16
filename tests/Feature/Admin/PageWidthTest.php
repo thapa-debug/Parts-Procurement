@@ -11,12 +11,12 @@ uses(RefreshDatabase::class);
 /*
  * Which admin screens use the wide layout container (->layoutData(['wide'
  * => true]), layouts/app.blade.php). Dense list/table/detail screens are
- * wide; forms and simple pages keep the standard max-w-6xl, since forms
+ * wide; forms and simple pages keep the standard max-w-[85rem] (~1360px, heiwa-design-system.md §1.4), since forms
  * read worse stretched across 1536px.
  */
 
-const WIDE_MAIN = '<main class="mx-auto max-w-[96rem] px-6 py-10">';
-const STANDARD_MAIN = '<main class="mx-auto max-w-6xl px-6 py-10">';
+const WIDE_MAIN = '<main class="mx-auto max-w-[96rem] px-6 pt-7 pb-12">';
+const STANDARD_MAIN = '<main class="mx-auto max-w-[85rem] px-6 pt-7 pb-12">';
 
 it('renders dense admin list/detail screens in the wide container', function (Closure $url) {
     $admin = User::factory()->admin()->create();

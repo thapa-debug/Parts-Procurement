@@ -6,6 +6,13 @@ return [
     'footer_rights' => 'All rights reserved.',
     'logout' => 'Log out',
 
+    // Role chip + avatar caption in the app shell (layouts/app), keyed by UserRole.
+    'roles' => [
+        'admin' => 'Admin',
+        'buyer' => 'Buyer',
+        'vendor' => 'Vendor',
+    ],
+
     'nav' => [
         'dashboard' => 'Dashboard',
         'requests' => 'Requests',

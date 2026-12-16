@@ -11,9 +11,9 @@
     href="{{ $href }}"
     @if ($active) aria-current="page" @endif
     {{ $attributes->class([
-        'rounded-md px-2.5 py-1.5 text-sm transition duration-150',
-        'bg-brand-50 font-semibold text-brand-700' => $active,
-        'font-medium text-ink-muted hover:bg-surface-muted hover:text-ink' => ! $active,
+        'rounded-field px-3 py-2 text-sm transition duration-150',
+        'bg-[#f1f4f9] font-semibold text-ink' => $active,
+        'font-medium text-ink-muted hover:bg-canvas hover:text-ink' => ! $active,
     ]) }}
 >
     {{ $slot }}
