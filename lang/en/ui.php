@@ -4,6 +4,11 @@
 
 return [
 
+    // <x-ui.button busy-target>: shown, with a spinner, while the action runs.
+    'button' => [
+        'processing' => 'Processing…',
+    ],
+
     'field' => [
         'show_password' => 'Show',
         'hide_password' => 'Hide',

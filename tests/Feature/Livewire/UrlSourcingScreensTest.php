@@ -396,7 +396,7 @@ it('labels the order step "Purchased from URL" on a URL-sourced request, and das
     expect($html)->toContain(__('statuses.admin_url.ordered_to_vendor'))
         ->and($html)->not->toContain(__('statuses.admin.ordered_to_vendor'))
         // The two connectors either side of the skipped Vendor inquiry step.
-        ->and(substr_count($html, 'border-dashed border-brand-600'))->toBe(2);
+        ->and(substr_count($html, 'border-dashed border-brand"'))->toBe(2);
 });
 
 it('keeps "Order confirmed" and solid connectors on a vendor-flow request', function () {

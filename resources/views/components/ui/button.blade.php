@@ -1,10 +1,14 @@
-@props(['variant' => 'primary', 'href' => null, 'type' => 'button'])
+@props(['variant' => 'primary', 'href' => null, 'type' => 'button', 'size' => 'md', 'busyTarget' => null, 'busyLabel' => null])
 
 {{--
     Button (heiwa-design-system.md §3.3). variant: primary | secondary.
-    With href it renders a link styled as a button. Optional 16px leading
-    icon via <x-slot:icon>. The money (pay/confirm) button is a separate,
-    later component: it has its own lock + spinner rule.
+    size: md (h-10) | lg (h-12, the money button). With href it renders a
+    link styled as a button. Optional 16px leading icon via <x-slot:icon>.
+
+    busy-target: the Livewire method this button runs. While that request
+    is in flight the button is disabled and shows a spinner + busy-label
+    ("Processing..." by default) instead of its text -- §3.3's rule for
+    money / irreversible actions: lock, show progress, never double-submit.
 --}}
 @php
     $variantClasses = match ($variant) {
@@ -13,9 +17,19 @@
         default => throw new InvalidArgumentException("Unknown x-ui.button variant [{$variant}]."),
     };
 
-    $classes = 'inline-flex h-10 items-center justify-center gap-2 px-4 rounded-field text-sm transition '
+    $sizeClasses = match ($size) {
+        'md' => 'h-10 px-4',
+        'lg' => 'h-12 px-5',
+        default => throw new InvalidArgumentException("Unknown x-ui.button size [{$size}]."),
+    };
+
+    $classes = "inline-flex items-center justify-center gap-2 rounded-field text-sm transition {$sizeClasses} "
         .'focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 '
         .'disabled:cursor-not-allowed disabled:opacity-50 '.$variantClasses;
+
+    if ($busyTarget) {
+        $attributes = $attributes->merge(['wire:loading.attr' => 'disabled', 'wire:target' => $busyTarget]);
+    }
 @endphp
 
 @if ($href)
@@ -25,7 +39,18 @@
     </a>
 @else
     <button type="{{ $type }}" {{ $attributes->class($classes) }}>
-        @isset($icon)<span class="inline-flex size-4 shrink-0" aria-hidden="true">{{ $icon }}</span>@endisset
-        {{ $slot }}
+        @if ($busyTarget)
+            <span wire:loading.remove wire:target="{{ $busyTarget }}" class="inline-flex items-center gap-2">
+                @isset($icon)<span class="inline-flex size-4 shrink-0" aria-hidden="true">{{ $icon }}</span>@endisset
+                {{ $slot }}
+            </span>
+            <span wire:loading.inline-flex wire:target="{{ $busyTarget }}" class="items-center gap-2" role="status">
+                <span class="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true"></span>
+                {{ $busyLabel ?? __('ui.button.processing') }}
+            </span>
+        @else
+            @isset($icon)<span class="inline-flex size-4 shrink-0" aria-hidden="true">{{ $icon }}</span>@endisset
+            {{ $slot }}
+        @endif
     </button>
 @endif

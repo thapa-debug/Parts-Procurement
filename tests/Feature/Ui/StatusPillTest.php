@@ -74,3 +74,34 @@ it('renders a rank chip for every quality rank', function (QualityRank $rank) {
         ->toContain(strtoupper($rank->value))
         ->toContain(__("ui.rank.{$rank->value}"));
 })->with(QualityRank::cases());
+
+// --- <x-ui.quote-badge> (§2.1) -----------------------------------------------
+
+it('renders each per-quote state in its exact §2.1 colours', function (string $state, string $bg, string $fg) {
+    $html = Blade::render('<x-ui.quote-badge :state="$state" />', ['state' => $state]);
+
+    expect($html)->toContain("bg-[{$bg}]")
+        ->toContain("text-[{$fg}]")
+        ->toContain('data-quote-badge="'.$state.'"')
+        ->toContain(e(__("admin.request_detail.{$state}_badge")));
+})->with([
+    'free' => ['free', '#f1f3f6', '#4b5563'],
+    'presented' => ['presented', '#efebfc', '#5332a8'],
+    'buyer selected' => ['buyer_selected', '#e9effa', '#1f4389'],
+    'paid' => ['paid', '#e2f4e8', '#17603a'],
+    'free confirmed (Paid colours)' => ['free_confirmed', '#e2f4e8', '#17603a'],
+    'order confirmed' => ['order_confirmed', '#2954a6', '#ffffff'],
+]);
+
+// --- <x-ui.button busy-target> (§3.3 money button) ---------------------------
+
+it('locks a busy-target button and swaps in a spinner while its action runs', function () {
+    $html = Blade::render('<x-ui.button size="lg" wire:click="pay" busy-target="pay" busy-label="Paying…">Pay</x-ui.button>');
+
+    expect($html)
+        ->toContain('wire:loading.attr="disabled"')
+        ->toContain('wire:target="pay"')
+        ->toContain('h-12')
+        ->toMatch('/wire:loading\.remove wire:target="pay"[^>]*>\s*Pay/')
+        ->toMatch('/wire:loading\.inline-flex wire:target="pay"[^>]*>[\s\S]*animate-spin[\s\S]*Paying…/');
+});

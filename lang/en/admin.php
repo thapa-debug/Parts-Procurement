@@ -549,6 +549,11 @@ return [
         'buyer_selected_badge' => 'Buyer selected',
         'paid_badge' => 'Paid',
         'free_confirmed_badge' => 'Free -- confirmed',
+        // On the quote the order was confirmed to (ConfirmOrderToVendorAction).
+        'order_confirmed_badge' => 'Order confirmed',
+        // Busy labels on the irreversible buttons (<x-ui.button busy-target>).
+        'confirm_order_busy' => 'Confirming order…',
+        'url_purchase_busy' => 'Saving…',
         'cost_price_column' => 'Cost price',
         'buyer_price_column' => 'Buyer price',
         'quality_rank_column' => 'Quality',

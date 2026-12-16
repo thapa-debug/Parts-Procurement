@@ -399,9 +399,8 @@ it('shows a Paid badge and a distinct background on the buyer-selected quote onc
         // free-flow one.
         ->assertDontSee(__('admin.request_detail.free_badge'));
 
-    // The paid quote's column carries the green accent (restyle: column
-    // layout, previously a green card border).
-    expect($component->html())->toContain('border-t-green-500');
+    // The paid quote's column carries the Paid (success) accent.
+    expect($component->html())->toContain('border-t-success');
 });
 
 it('shows a Free -- confirmed badge instead of Paid for a confirmed 無償 order', function () {
@@ -428,13 +427,65 @@ it('shows a Free -- confirmed badge instead of Paid for a confirmed 無償 order
         ->assertDontSee(__('admin.request_detail.free_badge'))
         ->html();
 
-    // Not assertDontSee('Paid') -- the request's own status pill at the top
-    // of the page legitimately reads "Paid" regardless of this per-quote
-    // badge. bg-green-100 is that badge's own distinctive class, never
-    // used by the status pill or anything else on this page.
-    expect($html)->not->toContain('bg-green-100')
-        // Free-confirmed column accent (restyle: was a cyan card border).
-        ->and($html)->toContain('border-t-cyan-400');
+    // Not assertDontSee('Paid') -- the request's own status pill and stepper
+    // legitimately read "Paid". The per-quote badge has its own hook.
+    expect($html)->not->toContain('data-quote-badge="paid"')
+        ->and($html)->toContain('data-quote-badge="free_confirmed"')
+        // A confirmed 無償 order opens the same payment gate: Paid's accent.
+        ->and($html)->toContain('border-t-success');
+});
+
+/**
+ * A presented, buyer-selected, paid quote on a request at $status, with the
+ * order confirmed to that quote's vendor (as ConfirmOrderToVendorAction
+ * leaves it).
+ */
+function confirmedOrderOnDetail(RequestStatus $status): PartRequest
+{
+    $vendor = VendorProfile::factory()->create();
+    $request = PartRequest::factory()->create(['status' => RequestStatus::VendorInquiry]);
+    $response = VendorResponse::factory()->create(['part_request_id' => $request->id, 'vendor_id' => $vendor->id, 'cost_price' => 45_000]);
+    $presentedQuote = app(PresentQuoteAction::class)->execute($request, $response);
+
+    $request->update([
+        'status' => $status,
+        'selected_response_id' => $response->id,
+        'confirmed_vendor_id' => $vendor->id,
+        'buyer_price' => $presentedQuote->buyer_price,
+        'shipping_fee' => $presentedQuote->shipping_fee,
+    ]);
+    Payment::factory()->confirmed()->create(['part_request_id' => $request->id]);
+
+    return $request->fresh();
+}
+
+it('marks the quote the order was confirmed to with an "Order confirmed" badge', function () {
+    $admin = User::factory()->admin()->create();
+    $request = confirmedOrderOnDetail(RequestStatus::OrderedToVendor);
+
+    $html = Livewire::actingAs($admin)->test(RequestDetail::class, ['partRequest' => $request])->html();
+
+    expect(substr_count($html, 'data-quote-badge="order_confirmed"'))->toBe(1)
+        ->and($html)->toContain('data-quote-badge="paid"');
+});
+
+it('does not show "Order confirmed" on a quote once procurement has failed', function () {
+    $admin = User::factory()->admin()->create();
+    $request = confirmedOrderOnDetail(RequestStatus::ProcurementFailed);
+
+    $html = Livewire::actingAs($admin)->test(RequestDetail::class, ['partRequest' => $request])->html();
+
+    expect($html)->not->toContain('data-quote-badge="order_confirmed"');
+});
+
+it('does not show "Order confirmed" before the order is confirmed', function () {
+    $admin = User::factory()->admin()->create();
+    $request = confirmedOrderOnDetail(RequestStatus::Paid);
+    $request->update(['confirmed_vendor_id' => null]);
+
+    $html = Livewire::actingAs($admin)->test(RequestDetail::class, ['partRequest' => $request->fresh()])->html();
+
+    expect($html)->not->toContain('data-quote-badge="order_confirmed"');
 });
 
 it('never shows the Paid badge on a presented-but-not-selected quote, even once the request is paid', function () {
@@ -462,10 +513,9 @@ it('never shows the Paid badge on a presented-but-not-selected quote, even once 
 
     // Exactly one Paid badge -- for the selected response, not the other
     // merely-presented one that also happens to be on this paid request.
-    // Counting bg-green-100 (the badge's own distinctive class) rather
-    // than the word "Paid", which the page's own status pill also uses
-    // legitimately, once, regardless of this per-quote badge.
-    expect(substr_count($html, 'bg-green-100'))->toBe(1);
+    // Counted by the badge's own hook, not the word "Paid", which the
+    // status pill and stepper also use.
+    expect(substr_count($html, 'data-quote-badge="paid"'))->toBe(1);
 });
 
 it('locks out presenting entirely and shows the locked help text once the request has been paid for', function () {
@@ -799,7 +849,7 @@ it('shows procurement_failed in red on the "Order confirmed" step', function () 
 
     $html = Livewire::actingAs($admin)->test(RequestDetail::class, ['partRequest' => $request])->html();
 
-    expect($html)->toMatch('/aria-current="step"[\s\S]*?text-red-700">Order confirmed[\s\S]*?Procurement failed/');
+    expect($html)->toMatch('/aria-current="step"[\s\S]*?text-danger">Order confirmed[\s\S]*?Procurement failed/');
 });
 
 // --- vendor-quote columns (restyle) ----------------------------------------------

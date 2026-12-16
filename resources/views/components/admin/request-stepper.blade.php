@@ -42,7 +42,7 @@ can't drift. A step node shows the short form: the label up to " · "
     $currentIndex = collect($steps)->search(fn ($step) => $step['status'] === $currentStatus);
 @endphp
 
-<nav aria-label="{{ __('admin.request_detail.stepper.aria_label') }}" {{ $attributes->class('overflow-x-auto rounded-lg border border-line bg-surface px-4 py-3 shadow-sm') }}>
+<nav aria-label="{{ __('admin.request_detail.stepper.aria_label') }}" {{ $attributes->class('overflow-x-auto rounded-card border border-line bg-surface px-5 py-3.5') }}>
     <ol class="flex min-w-max items-center gap-2 text-xs">
         @foreach ($steps as $index => $step)
             @php
@@ -61,9 +61,9 @@ can't drift. A step node shows the short form: the label up to " · "
                     'w-6 shrink-0 sm:w-10',
                     'h-px' => ! $touchesSkipped,
                     'h-0 border-t border-dashed' => $touchesSkipped,
-                    'bg-brand-600' => $index <= $currentIndex && ! $touchesSkipped,
+                    'bg-brand' => $index <= $currentIndex && ! $touchesSkipped,
                     'bg-line' => $index > $currentIndex && ! $touchesSkipped,
-                    'border-brand-600' => $index <= $currentIndex && $touchesSkipped,
+                    'border-brand' => $index <= $currentIndex && $touchesSkipped,
                     'border-line' => $index > $currentIndex && $touchesSkipped,
                 ])></li>
             @endif
@@ -71,11 +71,11 @@ can't drift. A step node shows the short form: the label up to " · "
             <li class="flex shrink-0 items-center gap-1.5" @if ($isCurrent) aria-current="step" @endif>
                 <span @class([
                     'flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
-                    'bg-brand-600 text-white' => $isDone,
-                    'border-2 border-brand-600 bg-surface text-brand-700' => $isCurrent && ! $isFailed,
-                    'bg-red-600 text-white' => $isFailed,
-                    'border border-dashed border-line bg-surface text-ink-muted' => $isSkipped,
-                    'bg-surface-muted text-ink-muted' => ! $isDone && ! $isCurrent && ! $isSkipped,
+                    'bg-brand text-white' => $isDone,
+                    'border-2 border-brand bg-surface text-brand-deep' => $isCurrent && ! $isFailed,
+                    'bg-danger text-white' => $isFailed,
+                    'border border-dashed border-line-input bg-surface text-ink-faint' => $isSkipped,
+                    'bg-[#eef0f3] text-ink-faint' => ! $isDone && ! $isCurrent && ! $isSkipped,
                 ])>
                     @if ($isSkipped)
                         <svg class="size-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 10a1 1 0 0 1 1-1h10a1 1 0 1 1 0 2H5a1 1 0 0 1-1-1Z" clip-rule="evenodd"/></svg>
@@ -91,17 +91,17 @@ can't drift. A step node shows the short form: the label up to " · "
                     <span @class([
                         'whitespace-nowrap',
                         'font-semibold text-ink' => $isCurrent && ! $isFailed,
-                        'font-semibold text-red-700' => $isFailed,
+                        'font-semibold text-danger' => $isFailed,
                         'font-medium text-ink' => $isDone,
-                        'text-ink-muted line-through' => $isSkipped,
+                        'text-ink-faint line-through' => $isSkipped,
                         'text-ink-muted' => ! $isDone && ! $isCurrent && ! $isSkipped,
                     ])>{{ $step['label'] }}</span>
                     @if ($isSkipped)
-                        <span class="whitespace-nowrap text-[11px] text-indigo-700">{{ __('admin.request_detail.stepper.skipped_url_sourced') }}</span>
+                        <span class="whitespace-nowrap text-[11px] text-brand-deep">{{ __('admin.request_detail.stepper.skipped_url_sourced') }}</span>
                     @elseif ($isFailed)
-                        <span class="whitespace-nowrap text-[11px] text-red-600">{{ $label(\App\Enums\RequestStatus::ProcurementFailed->value) }}</span>
+                        <span class="whitespace-nowrap text-[11px] text-danger">{{ $label(\App\Enums\RequestStatus::ProcurementFailed->value) }}</span>
                     @elseif ($isCurrent && $quotesToReview && $step['status'] === \App\Enums\RequestStatus::VendorInquiry)
-                        <span class="whitespace-nowrap text-[11px] text-amber-700">{{ $label('quotes_to_review') }}</span>
+                        <span class="whitespace-nowrap text-[11px] font-semibold text-[#9a3412]">{{ $label('quotes_to_review') }}</span>
                     @endif
                 </span>
             </li>

@@ -16,7 +16,7 @@
     </nav>
 
     <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 class="text-2xl font-semibold text-ink">{{ $partRequest->part_name }}</h1>
+        <h1 class="text-2xl font-[650] tracking-[-0.02em] text-ink">{{ $partRequest->part_name }}</h1>
 
         {{-- A derived label (Quotes to review) names the real status on hover. --}}
         <x-ui.status-pill
@@ -29,7 +29,7 @@
         />
 
         @if ($partRequest->is_url_sourced)
-            <span class="inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">{{ __('admin.request_detail.url_priced_badge') }}</span>
+            <span class="inline-flex rounded-full bg-brand-tint px-2.5 py-[3px] text-xs font-semibold text-brand-deep">{{ __('admin.request_detail.url_priced_badge') }}</span>
         @endif
     </div>
 
@@ -50,7 +50,7 @@
     {{-- Two-column body: main (actions + quotes) and a right sidebar
     (request info + vendor inquiry). The main column is min-w-0 so the
     quote table scrolls inside it rather than stretching the page. --}}
-    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
     <div class="min-w-0 [&>:first-child]:mt-0">
 
     {{-- shipping_method is only set once CheckoutAction has actually run --
@@ -62,13 +62,13 @@
             :body="__($partRequest->is_url_sourced ? 'admin.request_detail.paid_banner_body_url' : 'admin.request_detail.paid_banner_body', ['date' => $confirmedPayment->paid_at->format('Y-m-d H:i')])"
         />
 
-        <div class="mt-6 rounded-lg border border-line bg-surface p-6 shadow-sm">
-            <h2 class="text-base font-semibold text-ink">{{ __('admin.request_detail.payment_summary_section') }}</h2>
+        <div class="mt-5 rounded-card border border-line bg-surface p-6">
+            <h2 class="text-base font-[650] text-ink">{{ __('admin.request_detail.payment_summary_section') }}</h2>
 
             <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                 <div>
                     <dt class="text-ink-muted">{{ __('admin.request_detail.payment_summary_amount') }}</dt>
-                    <dd class="mt-0.5 font-mono text-lg font-semibold text-ink">¥{{ number_format($confirmedPayment->amount) }}</dd>
+                    <dd class="mt-0.5 tabular-nums text-lg font-semibold text-ink">¥{{ number_format($confirmedPayment->amount) }}</dd>
                 </div>
 
                 <div>
@@ -102,8 +102,8 @@
     @endif
 
     @if ($awaitingVendorConfirmation)
-        <div class="mt-6 rounded-lg border border-line bg-surface p-6 shadow-sm">
-            <h2 class="text-base font-semibold text-ink">{{ __('admin.request_detail.confirm_order_section') }}</h2>
+        <div class="mt-5 rounded-card border border-line bg-surface p-6">
+            <h2 class="text-base font-[650] text-ink">{{ __('admin.request_detail.confirm_order_section') }}</h2>
             <p class="mt-1 text-xs text-ink-muted">{{ __('admin.request_detail.confirm_order_help') }}</p>
 
             <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
@@ -120,7 +120,7 @@
             </dl>
 
             @unless ($paymentGateOpen)
-                <p class="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <p class="mt-4 rounded-field border border-[#f5dfae] bg-[#fff3d6] px-3 py-2 text-sm text-[#8a4b00]">
                     {{ __('admin.request_detail.confirm_order_payment_pending') }}
                 </p>
             @endunless
@@ -129,18 +129,18 @@
                 @if ($companyAddresses->isEmpty())
                     <p class="text-sm text-ink-muted">
                         {{ __('admin.request_detail.confirm_order_no_addresses') }}
-                        <a href="{{ route('admin.settings') }}" class="font-medium text-brand-700 hover:text-brand-800 hover:underline">
+                        <a href="{{ route('admin.settings') }}" class="font-medium text-brand hover:text-brand-deep hover:underline">
                             {{ __('admin.request_detail.confirm_order_settings_link') }}
                         </a>
                     </p>
                 @else
-                    <label for="receivingAddressId" class="block text-sm font-medium text-ink">
+                    <label for="receivingAddressId" class="block text-[13px] font-semibold text-ink">
                         {{ __('admin.request_detail.confirm_order_address_label') }} <x-required-mark />
                     </label>
                     <select
                         id="receivingAddressId"
                         wire:model="receivingAddressId"
-                        class="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 sm:max-w-md"
+                        class="mt-1.5 block w-full h-10 rounded-field border border-line-input bg-surface px-3 text-sm text-ink outline-none focus:border-2 focus:border-brand focus:shadow-[0_0_0_3px_rgba(41,84,166,0.14)] sm:max-w-md"
                     >
                         <option value="">{{ __('admin.request_detail.confirm_order_address_placeholder') }}</option>
                         @foreach ($companyAddresses as $address)
@@ -149,23 +149,24 @@
                     </select>
                     <p class="mt-1 text-xs text-ink-muted">{{ __('admin.request_detail.confirm_order_address_help') }}</p>
                     @error('receivingAddressId')
-                        <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                        <p class="mt-1.5 text-sm text-danger">{{ $message }}</p>
                     @enderror
                 @endif
             </div>
 
             <div class="mt-5">
-                <button
-                    type="button"
-                    class="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                {{-- Money/irreversible (§3.3): locks with a spinner while it runs.
+                Still disabled while the §6.3 payment gate is closed. --}}
+                <x-ui.button
+                    size="lg"
                     wire:click="confirmOrderToVendor"
                     wire:confirm="{{ __('admin.request_detail.confirm_order_confirm') }}"
-                    wire:loading.attr="disabled"
-                    wire:target="confirmOrderToVendor"
-                    @disabled(! $paymentGateOpen || $companyAddresses->isEmpty())
+                    busy-target="confirmOrderToVendor"
+                    :busy-label="__('admin.request_detail.confirm_order_busy')"
+                    :disabled="! $paymentGateOpen || $companyAddresses->isEmpty()"
                 >
                     {{ __('admin.request_detail.confirm_order_button') }}
-                </button>
+                </x-ui.button>
             </div>
         </div>
     @endif
@@ -173,24 +174,24 @@
     {{-- Reference-URL flow: the counterpart of the confirm-to-vendor panel
     above -- no vendor, no receiving address, the same §6.3 gate. --}}
     @if ($awaitingUrlPurchase)
-        <div class="mt-6 rounded-lg border border-line bg-surface p-6 shadow-sm">
-            <h2 class="text-base font-semibold text-ink">{{ __('admin.request_detail.url_purchase_section') }}</h2>
+        <div class="mt-5 rounded-card border border-line bg-surface p-6">
+            <h2 class="text-base font-[650] text-ink">{{ __('admin.request_detail.url_purchase_section') }}</h2>
             <p class="mt-1 text-xs text-ink-muted">{{ __('admin.request_detail.url_purchase_help') }}</p>
 
             @if ($partRequest->reference_url)
-                <a href="{{ $partRequest->reference_url }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex max-w-full items-center gap-1 truncate text-sm font-medium text-brand-700 hover:underline" title="{{ $partRequest->reference_url }}">
+                <a href="{{ $partRequest->reference_url }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex max-w-full items-center gap-1 truncate text-sm font-medium text-brand hover:underline" title="{{ $partRequest->reference_url }}">
                     {{ __('admin.request_detail.url_source_open_link') }} <span aria-hidden="true">&nearr;</span>
                 </a>
             @endif
 
             @unless ($paymentGateOpen)
-                <p class="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <p class="mt-4 rounded-field border border-[#f5dfae] bg-[#fff3d6] px-3 py-2 text-sm text-[#8a4b00]">
                     {{ __('admin.request_detail.url_purchase_payment_pending') }}
                 </p>
             @endunless
 
             <div class="mt-4">
-                <label for="urlPurchaseReference" class="block text-sm font-medium text-ink">
+                <label for="urlPurchaseReference" class="block text-[13px] font-semibold text-ink">
                     {{ __('admin.request_detail.url_purchase_reference_label') }}
                 </label>
                 <input
@@ -198,33 +199,34 @@
                     type="text"
                     wire:model="urlPurchaseReference"
                     placeholder="{{ __('admin.request_detail.url_purchase_reference_placeholder') }}"
-                    class="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 sm:max-w-md"
+                    class="mt-1.5 block w-full h-10 rounded-field border border-line-input bg-surface px-3 text-sm text-ink outline-none focus:border-2 focus:border-brand focus:shadow-[0_0_0_3px_rgba(41,84,166,0.14)] sm:max-w-md"
                 >
                 <p class="mt-1 text-xs text-ink-muted">{{ __('admin.request_detail.url_purchase_reference_help') }}</p>
                 @error('urlPurchaseReference')
-                    <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                    <p class="mt-1.5 text-sm text-danger">{{ $message }}</p>
                 @enderror
             </div>
 
             <div class="mt-5">
-                <button
-                    type="button"
-                    class="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                {{-- Money/irreversible (§3.3): locks with a spinner while it runs.
+                Still disabled while the §6.3 payment gate is closed. --}}
+                <x-ui.button
+                    size="lg"
                     wire:click="markPurchasedFromUrl"
                     wire:confirm="{{ __('admin.request_detail.url_purchase_confirm') }}"
-                    wire:loading.attr="disabled"
-                    wire:target="markPurchasedFromUrl"
-                    @disabled(! $paymentGateOpen)
+                    busy-target="markPurchasedFromUrl"
+                    :busy-label="__('admin.request_detail.url_purchase_busy')"
+                    :disabled="! $paymentGateOpen"
                 >
                     {{ __('admin.request_detail.url_purchase_button') }}
-                </button>
+                </x-ui.button>
             </div>
         </div>
     @endif
 
     @if ($urlPurchased)
-        <div class="mt-6 rounded-lg border border-line bg-surface p-6 shadow-sm">
-            <h2 class="text-base font-semibold text-ink">{{ __('admin.request_detail.url_purchased_section') }}</h2>
+        <div class="mt-5 rounded-card border border-line bg-surface p-6">
+            <h2 class="text-base font-[650] text-ink">{{ __('admin.request_detail.url_purchased_section') }}</h2>
 
             <dl class="mt-4 text-sm">
                 <dt class="text-ink-muted">
@@ -239,8 +241,8 @@
     {{-- receiving_label is only ever set by ConfirmOrderToVendorAction --
     always read the snapshot, never the live CompanyAddress. --}}
     @if ($partRequest->receiving_label)
-        <div class="mt-6 rounded-lg border border-line bg-surface p-6 shadow-sm">
-            <h2 class="text-base font-semibold text-ink">{{ __('admin.request_detail.order_confirmed_section') }}</h2>
+        <div class="mt-5 rounded-card border border-line bg-surface p-6">
+            <h2 class="text-base font-[650] text-ink">{{ __('admin.request_detail.order_confirmed_section') }}</h2>
 
             <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                 <div>
@@ -258,18 +260,18 @@
     @endif
 
     @if ($sentToCount !== null)
-        <div class="mt-6 rounded-md border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+        <div class="mt-5 rounded-card border border-[#bfe3cb] bg-[#e2f4e8] p-4 text-sm text-[#17603a]">
             {{ __('admin.request_detail.sent_confirmation', ['count' => $sentToCount]) }}
         </div>
     @endif
 
     @if ($partRequest->status === \App\Enums\RequestStatus::New)
-        <div class="mt-6 rounded-lg border border-line bg-surface p-6 shadow-sm">
-            <h2 class="text-base font-semibold text-ink">{{ __('admin.request_detail.broadcast_section') }}</h2>
+        <div class="mt-5 rounded-card border border-line bg-surface p-6">
+            <h2 class="text-base font-[650] text-ink">{{ __('admin.request_detail.broadcast_section') }}</h2>
             <p class="mt-1 text-sm text-ink-muted">{{ __('admin.request_detail.broadcast_help') }}</p>
 
             @if ($activeVendors->isEmpty())
-                <p class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                <p class="mt-4 rounded-field border border-[#f5dfae] bg-[#fff3d6] p-4 text-sm text-[#8a4b00]">
                     {{ __('admin.request_detail.no_active_vendors') }}
                 </p>
             @else
@@ -277,20 +279,20 @@
                     <button
                         type="button"
                         wire:click="selectAllVendors"
-                        class="text-sm font-medium text-brand-700 hover:text-brand-800"
+                        class="text-sm font-medium text-brand hover:text-brand-deep"
                     >
                         {{ __('admin.request_detail.select_all_button') }}
                     </button>
                 </div>
 
-                <div class="mt-2 grid max-h-72 grid-cols-1 gap-2 overflow-y-auto rounded-md border border-line bg-surface-muted p-3 sm:grid-cols-2">
+                <div class="mt-2 grid max-h-72 grid-cols-1 gap-2 overflow-y-auto rounded-field border border-line bg-canvas p-3 sm:grid-cols-2">
                     @foreach ($activeVendors as $vendor)
-                        <label class="flex items-center gap-2 rounded-md border border-line bg-surface p-2.5 text-sm text-ink shadow-sm hover:border-brand-500">
+                        <label class="flex items-center gap-2 rounded-field border border-line bg-surface p-2.5 text-sm text-ink transition hover:border-brand">
                             <input
                                 type="checkbox"
                                 wire:model="selectedVendorIds"
                                 value="{{ $vendor->id }}"
-                                class="rounded border-line text-brand-600 focus:ring-1 focus:ring-brand-500"
+                                class="rounded border-line-input accent-brand focus:ring-1 focus:ring-brand"
                             >
                             <span>
                                 <span class="block font-medium">{{ $vendor->company_name }}</span>
@@ -301,19 +303,13 @@
                 </div>
 
                 @error('selectedVendorIds')
-                    <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    <p class="mt-2 text-sm text-danger">{{ $message }}</p>
                 @enderror
 
                 <div class="mt-4">
-                    <button
-                        type="button"
-                        wire:click="sendInquiry"
-                        wire:loading.attr="disabled"
-                        wire:target="sendInquiry"
-                        class="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
+                    <x-ui.button wire:click="sendInquiry" wire:loading.attr="disabled" wire:target="sendInquiry">
                         {{ __('admin.request_detail.send_button') }}
-                    </button>
+                    </x-ui.button>
                 </div>
             @endif
         </div>
@@ -330,13 +326,13 @@
                 : $urlPricePreview['shipping'];
             $previewWeightEntered = is_numeric($urlWeightKg) && (float) $urlWeightKg > 0;
         @endphp
-        <div class="mt-6 rounded-lg border border-line bg-surface p-6 shadow-sm">
+        <div class="mt-5 rounded-card border border-line bg-surface p-6">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="max-w-2xl">
-                    <h2 class="text-base font-semibold text-ink">{{ __('admin.request_detail.url_source_section') }}</h2>
+                    <h2 class="text-base font-[650] text-ink">{{ __('admin.request_detail.url_source_section') }}</h2>
                     <p class="mt-1 text-sm text-ink-muted">{{ __('admin.request_detail.url_source_help') }}</p>
                 </div>
-                <a href="{{ $partRequest->reference_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-brand-700 hover:underline" title="{{ $partRequest->reference_url }}">
+                <a href="{{ $partRequest->reference_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-brand hover:underline" title="{{ $partRequest->reference_url }}">
                     {{ __('admin.request_detail.url_source_open_link') }} <span aria-hidden="true">&nearr;</span>
                 </a>
             </div>
@@ -344,7 +340,7 @@
             <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_16rem]">
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="urlCost" class="block text-sm font-medium text-ink">
+                        <label for="urlCost" class="block text-[13px] font-semibold text-ink">
                             {{ __('admin.request_detail.url_cost_label') }} <x-required-mark />
                         </label>
                         <input
@@ -354,16 +350,16 @@
                             step="1"
                             inputmode="numeric"
                             wire:model.live.debounce.400ms="urlCost"
-                            class="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 font-mono text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                            class="mt-1.5 block w-full h-10 rounded-field border border-line-input bg-surface px-3 tabular-nums text-sm text-ink outline-none focus:border-2 focus:border-brand focus:shadow-[0_0_0_3px_rgba(41,84,166,0.14)]"
                         >
                         <p class="mt-1 text-xs text-ink-muted">{{ __('admin.request_detail.url_cost_help') }}</p>
                         @error('urlCost')
-                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                            <p class="mt-1.5 text-sm text-danger">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="urlWeightKg" class="block text-sm font-medium text-ink">
+                        <label for="urlWeightKg" class="block text-[13px] font-semibold text-ink">
                             {{ __('admin.request_detail.url_weight_label') }} <x-required-mark />
                         </label>
                         <input
@@ -373,16 +369,16 @@
                             step="0.01"
                             inputmode="decimal"
                             wire:model.live.debounce.400ms="urlWeightKg"
-                            class="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 font-mono text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                            class="mt-1.5 block w-full h-10 rounded-field border border-line-input bg-surface px-3 tabular-nums text-sm text-ink outline-none focus:border-2 focus:border-brand focus:shadow-[0_0_0_3px_rgba(41,84,166,0.14)]"
                         >
                         <p class="mt-1 text-xs text-ink-muted">{{ __('admin.request_detail.url_weight_help') }}</p>
                         @error('urlWeightKg')
-                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                            <p class="mt-1.5 text-sm text-danger">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="urlShippingFeeOverride" class="block text-sm font-medium text-ink">
+                        <label for="urlShippingFeeOverride" class="block text-[13px] font-semibold text-ink">
                             {{ __('admin.request_detail.shipping_override_label') }}
                         </label>
                         <input
@@ -393,15 +389,15 @@
                             inputmode="numeric"
                             wire:model.live.debounce.400ms="urlShippingFeeOverride"
                             placeholder="{{ $urlPricePreview['shipping'] !== null ? number_format($urlPricePreview['shipping']) : '' }}"
-                            class="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 font-mono text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                            class="mt-1.5 block w-full h-10 rounded-field border border-line-input bg-surface px-3 tabular-nums text-sm text-ink outline-none focus:border-2 focus:border-brand focus:shadow-[0_0_0_3px_rgba(41,84,166,0.14)]"
                         >
                         @error('urlShippingFeeOverride')
-                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                            <p class="mt-1.5 text-sm text-danger">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="urlShippingFeeOverrideReason" class="block text-sm font-medium text-ink">
+                        <label for="urlShippingFeeOverrideReason" class="block text-[13px] font-semibold text-ink">
                             {{ __('admin.request_detail.shipping_override_reason_label') }}
                         </label>
                         <input
@@ -409,16 +405,16 @@
                             type="text"
                             wire:model="urlShippingFeeOverrideReason"
                             placeholder="{{ __('admin.request_detail.shipping_override_reason_placeholder') }}"
-                            class="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                            class="mt-1.5 block w-full h-10 rounded-field border border-line-input bg-surface px-3 text-sm text-ink outline-none focus:border-2 focus:border-brand focus:shadow-[0_0_0_3px_rgba(41,84,166,0.14)]"
                         >
                         @error('urlShippingFeeOverrideReason')
-                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                            <p class="mt-1.5 text-sm text-danger">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>
 
                 {{-- Live preview: what the buyer will be shown. --}}
-                <div class="rounded-md border border-line bg-surface-muted p-4 text-sm" wire:loading.class="opacity-60" wire:target="urlCost,urlWeightKg,urlShippingFeeOverride">
+                <div class="rounded-field border border-line bg-canvas p-4 text-sm" wire:loading.class="opacity-60" wire:target="urlCost,urlWeightKg,urlShippingFeeOverride">
                     <p class="text-xs font-semibold uppercase tracking-wide text-ink-muted">{{ __('admin.request_detail.url_preview_heading') }}</p>
 
                     @if ($previewPricing === null || ($previewShipping === null && ! $previewWeightEntered))
@@ -430,7 +426,7 @@
                             <div class="flex items-baseline justify-between gap-2">
                                 <dt class="text-ink-muted">{{ __('admin.request_detail.markup_row') }}</dt>
                                 <dd class="text-right text-xs text-ink-muted">
-                                    <span class="font-mono">{{ $previewPricing['applied_rate'] }} %</span>
+                                    <span class="tabular-nums">{{ $previewPricing['applied_rate'] }} %</span>
                                     &middot; {{ __('admin.request_detail.margin_amount', ['amount' => number_format($previewPricing['margin'])]) }}
                                     @if ($previewPricing['margin'] === $previewPricing['applied_min_fee'])
                                         ({{ __('admin.request_detail.min_fee_applied') }})
@@ -439,14 +435,14 @@
                             </div>
                             <div class="flex items-baseline justify-between gap-2">
                                 <dt class="text-ink-muted">{{ __('admin.request_detail.buyer_price_column') }}</dt>
-                                <dd class="font-mono font-semibold text-ink">¥{{ number_format($previewPricing['buyer_price']) }}</dd>
+                                <dd class="tabular-nums font-semibold text-ink">¥{{ number_format($previewPricing['buyer_price']) }}</dd>
                             </div>
                         @endif
 
                         @if ($previewShipping !== null)
                             <div class="flex items-baseline justify-between gap-2">
                                 <dt class="text-ink-muted">{{ __('admin.request_detail.shipping_fee_column') }}</dt>
-                                <dd class="font-mono text-ink">
+                                <dd class="tabular-nums text-ink">
                                     ¥{{ number_format($previewShipping) }}
                                     @if (filled($urlShippingFeeOverride))
                                         <span class="font-sans text-xs text-ink-muted">({{ __('admin.request_detail.shipping_overridden_note') }})</span>
@@ -454,13 +450,13 @@
                                 </dd>
                             </div>
                         @elseif ($previewWeightEntered)
-                            <p class="text-xs text-amber-700">{{ __('admin.request_detail.url_preview_no_bracket') }}</p>
+                            <p class="text-xs text-[#8a4b00]">{{ __('admin.request_detail.url_preview_no_bracket') }}</p>
                         @endif
 
                         @if ($previewPricing !== null && $previewShipping !== null)
                             <div class="flex items-baseline justify-between gap-2 border-t border-line pt-1.5">
                                 <dt class="font-medium text-ink">{{ __('admin.request_detail.buyer_total_row') }}</dt>
-                                <dd class="font-mono text-base font-semibold text-ink">¥{{ number_format($previewPricing['buyer_price'] + $previewShipping) }}</dd>
+                                <dd class="tabular-nums text-base font-[650] text-ink">¥{{ number_format($previewPricing['buyer_price'] + $previewShipping) }}</dd>
                             </div>
                         @endif
                     </dl>
@@ -468,16 +464,14 @@
             </div>
 
             <div class="mt-5">
-                <button
-                    type="button"
+                <x-ui.button
                     wire:click="setUrlPrice"
                     wire:confirm="{{ __('admin.request_detail.url_price_confirm') }}"
                     wire:loading.attr="disabled"
                     wire:target="setUrlPrice"
-                    class="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {{ __('admin.request_detail.url_price_button') }}
-                </button>
+                </x-ui.button>
             </div>
         </div>
     @endif
@@ -488,22 +482,22 @@
         @php
             $urlMargin = $partRequest->buyer_price - $partRequest->cost_price;
         @endphp
-        <section class="mt-6 rounded-lg border border-line bg-surface p-6 shadow-sm">
+        <section class="mt-5 rounded-card border border-line bg-surface p-6">
             <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base font-semibold text-ink">{{ __('admin.request_detail.url_priced_section') }}</h2>
-                <span class="inline-flex rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">{{ __('admin.request_detail.url_priced_badge') }}</span>
+                <h2 class="text-base font-[650] text-ink">{{ __('admin.request_detail.url_priced_section') }}</h2>
+                <span class="inline-flex rounded-full bg-brand-tint px-2.5 py-[3px] text-xs font-semibold text-brand-deep">{{ __('admin.request_detail.url_priced_badge') }}</span>
             </div>
             <p class="mt-1 text-sm text-ink-muted">{{ __('admin.request_detail.url_priced_help') }}</p>
 
             <dl class="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
                 <div>
                     <dt class="text-ink-muted">{{ __('admin.request_detail.cost_price_column') }} <span class="text-[11px]">({{ __('admin.request_detail.admin_only_hint') }})</span></dt>
-                    <dd class="mt-0.5 font-mono font-semibold text-ink">¥{{ number_format($partRequest->cost_price) }}</dd>
+                    <dd class="mt-0.5 tabular-nums font-semibold text-ink">¥{{ number_format($partRequest->cost_price) }}</dd>
                 </div>
                 <div>
                     <dt class="text-ink-muted">{{ __('admin.request_detail.markup_row') }}</dt>
                     <dd class="mt-0.5 text-ink">
-                        <span class="font-mono">{{ $partRequest->applied_rate }} %</span>
+                        <span class="tabular-nums">{{ $partRequest->applied_rate }} %</span>
                         <span class="text-xs text-ink-muted">
                             &middot; {{ __('admin.request_detail.margin_amount', ['amount' => number_format($urlMargin)]) }}
                             @if ($urlMargin === $partRequest->applied_min_fee)
@@ -514,15 +508,15 @@
                 </div>
                 <div>
                     <dt class="text-ink-muted">{{ __('admin.request_detail.buyer_price_column') }}</dt>
-                    <dd class="mt-0.5 font-mono text-base font-semibold text-ink">¥{{ number_format($partRequest->buyer_price) }}</dd>
+                    <dd class="mt-0.5 tabular-nums text-base font-[650] text-ink">¥{{ number_format($partRequest->buyer_price) }}</dd>
                 </div>
                 <div>
                     <dt class="text-ink-muted">{{ __('admin.request_detail.weight_column') }}</dt>
-                    <dd class="mt-0.5 font-mono text-ink">{{ rtrim(rtrim(number_format((float) $partRequest->url_weight_kg, 2, '.', ''), '0'), '.') }} kg</dd>
+                    <dd class="mt-0.5 tabular-nums text-ink">{{ rtrim(rtrim(number_format((float) $partRequest->url_weight_kg, 2, '.', ''), '0'), '.') }} kg</dd>
                 </div>
                 <div>
                     <dt class="text-ink-muted">{{ __('admin.request_detail.shipping_fee_column') }} <span class="text-[11px]">({{ __('enums.shipping_method.standard') }})</span></dt>
-                    <dd class="mt-0.5 font-mono text-ink">
+                    <dd class="mt-0.5 tabular-nums text-ink">
                         ¥{{ number_format($partRequest->url_shipping_fee) }}
                         @if ($partRequest->url_shipping_fee_overridden)
                             <span class="font-sans text-xs text-ink-muted">({{ __('admin.request_detail.shipping_overridden_note') }})</span>
@@ -531,7 +525,7 @@
                 </div>
                 <div>
                     <dt class="text-ink-muted">{{ __('admin.request_detail.buyer_total_row') }}</dt>
-                    <dd class="mt-0.5 font-mono font-semibold text-ink">¥{{ number_format($partRequest->buyer_price + $partRequest->url_shipping_fee) }}</dd>
+                    <dd class="mt-0.5 tabular-nums font-semibold text-ink">¥{{ number_format($partRequest->buyer_price + $partRequest->url_shipping_fee) }}</dd>
                 </div>
                 @if ($partRequest->url_shipping_fee_overridden)
                     <div class="col-span-2 sm:col-span-3">
@@ -565,6 +559,12 @@
                 $isPresented = in_array($response->id, $presentedResponseIds, true);
                 $isBuyerSelected = $partRequest->selected_response_id === $response->id;
                 $isPaidAndSelected = $isBuyerSelected && $confirmedPayment !== null;
+                // The quote the order was actually confirmed to its vendor
+                // (ConfirmOrderToVendorAction) -- not once procurement failed.
+                $isOrderConfirmed = $isBuyerSelected
+                    && $partRequest->confirmed_vendor_id !== null
+                    && $partRequest->confirmed_vendor_id === $response->vendor_id
+                    && in_array($partRequest->status, [\App\Enums\RequestStatus::OrderedToVendor, \App\Enums\RequestStatus::Shipped, \App\Enums\RequestStatus::Received], true);
                 $calculatedShipping = $vendorResponseShipping->get($response->id);
 
                 $buyerPrice = $presentedQuote?->buyer_price ?? $pricing['buyer_price'] ?? null;
@@ -577,6 +577,7 @@
                     'isPresented' => $isPresented,
                     'isBuyerSelected' => $isBuyerSelected,
                     'isPaidAndSelected' => $isPaidAndSelected,
+                    'isOrderConfirmed' => $isOrderConfirmed,
                     'isFree' => (bool) $presentedQuote?->is_free,
                     'calculatedShipping' => $calculatedShipping,
                     'rate' => $presentedQuote?->applied_rate ?? $pricing['applied_rate'] ?? null,
@@ -587,22 +588,19 @@
                     'buyerPrice' => $buyerPrice,
                     'shipping' => $shipping,
                     'total' => $buyerPrice !== null && $shipping !== null ? $buyerPrice + $shipping : null,
-                    // Same precedence as before: an open payment gate (real
-                    // or 無償) wins over "selected", which wins over
-                    // "presented". Cyan for free-confirmed, so it never
-                    // blurs with the emerald "Free" tag or green "Paid".
+                    // Column state, §2.1 palette, same precedence as before: an
+                    // open payment gate (paid, or a confirmed 無償 order) wins
+                    // over "buyer-selected", which wins over "presented".
                     'tint' => match (true) {
-                        $isPaidAndSelected && $partRequest->is_free => 'bg-cyan-50',
-                        $isPaidAndSelected => 'bg-green-50',
-                        $isBuyerSelected => 'bg-brand-50',
-                        $isPresented => 'bg-blue-50/60',
+                        $isPaidAndSelected => 'bg-[#e2f4e8]/45',
+                        $isBuyerSelected => 'bg-[#e9effa]/60',
+                        $isPresented => 'bg-[#efebfc]/45',
                         default => '',
                     },
                     'accent' => match (true) {
-                        $isPaidAndSelected && $partRequest->is_free => 'border-t-cyan-400',
-                        $isPaidAndSelected => 'border-t-green-500',
-                        $isBuyerSelected => 'border-t-brand-600',
-                        $isPresented => 'border-t-blue-300',
+                        $isPaidAndSelected => 'border-t-success',
+                        $isBuyerSelected => 'border-t-brand',
+                        $isPresented => 'border-t-[#7c5ce0]',
                         default => 'border-t-transparent',
                     },
                 ];
@@ -625,7 +623,7 @@
         wire:model) -- no new server state. It drives the column tint,
         select-all, and the bottom bar's count. --}}
         <section
-            class="mt-6 rounded-lg border border-line bg-surface shadow-sm"
+            class="mt-5 rounded-card border border-line bg-surface"
             x-data="{
                 presentable: @js($presentableIds),
                 letters: @js($lettersById),
@@ -638,9 +636,9 @@
                 selectedLetters() { return this.selectedPresentable().map((id) => this.letters[id]).sort().join(', ') },
             }"
         >
-            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line px-6 py-5">
                 <div>
-                    <h2 class="text-base font-semibold text-ink">{{ __('admin.request_detail.compare_section') }}</h2>
+                    <h2 class="text-base font-[650] text-ink">{{ __('admin.request_detail.compare_section') }}</h2>
                     <p class="mt-0.5 text-sm text-ink-muted">
                         @if ($partRequest->status === \App\Enums\RequestStatus::AwaitingPayment)
                             {{ __('admin.request_detail.compare_awaiting_payment_help') }}
@@ -665,7 +663,7 @@
                             :no-stock="$partRequest->no_stock_replies_count"
                         />
                         @if ($pendingReplies > 0)
-                            <span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
+                            <span class="inline-flex items-center rounded-full bg-[#eef0f3] px-2 py-[3px] text-xs font-semibold text-[#374151]">
                                 {{ __('admin.request_detail.pending_replies', ['count' => $pendingReplies]) }}
                             </span>
                         @endif
@@ -674,11 +672,11 @@
             </div>
 
             @error('presentQuote')
-                <p class="mx-5 mt-4 text-sm text-red-600">{{ $message }}</p>
+                <p class="mx-6 mt-4 text-sm text-danger">{{ $message }}</p>
             @enderror
 
             @if ($vendorResponses->isEmpty())
-                <p class="m-5 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                <p class="m-6 rounded-field border border-[#f5dfae] bg-[#fff3d6] p-4 text-sm text-[#8a4b00]">
                     {{ __('admin.request_detail.no_vendor_responses') }}
                 </p>
             @else
@@ -687,7 +685,7 @@
                         <table class="w-full min-w-max border-separate border-spacing-0 text-sm">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="sticky left-0 z-10 w-40 min-w-40 border-b border-line bg-surface px-4 py-3 text-left align-top text-xs font-medium uppercase tracking-wide text-ink-muted">
+                                    <th scope="col" class="sticky left-0 z-10 w-40 min-w-40 border-b border-line-soft bg-surface px-4 py-3 text-left align-top text-xs font-semibold text-ink-muted">
                                         {{ __('admin.request_detail.quote_row') }}
 
                                         {{-- Select all presentable quotes; checked when
@@ -700,7 +698,7 @@
                                                     :checked="allChecked()"
                                                     :indeterminate="someChecked()"
                                                     x-on:change="toggleAll($event.target.checked)"
-                                                    class="rounded border-line text-brand-600 focus:ring-1 focus:ring-brand-500"
+                                                    class="rounded border-line-input accent-brand focus:ring-1 focus:ring-brand"
                                                 >
                                                 {{ __('admin.request_detail.select_all_quotes') }}
                                             </label>
@@ -712,7 +710,7 @@
                                             scope="col"
                                             wire:key="quote-head-{{ $response->id }}"
                                             class="w-72 min-w-72 border-b border-t-2 border-b-line px-4 py-3 text-left align-top font-normal {{ $column['accent'] }} {{ $column['tint'] }}"
-                                            @unless ($column['isPresented']) :class="checked({{ $response->id }}) && 'bg-brand-50/70 border-t-brand-600!'" @endunless
+                                            @unless ($column['isPresented']) :class="checked({{ $response->id }}) && 'bg-[#e9effa]/70 border-t-brand!'" @endunless
                                         >
                                             <div class="flex items-start gap-2">
                                                 @unless ($column['isPresented'])
@@ -722,12 +720,12 @@
                                                         value="{{ $response->id }}"
                                                         {{ $choiceLocked ? 'disabled' : '' }}
                                                         aria-label="{{ __('admin.request_detail.present_checkbox_label') }} -- {{ $column['letter'] }}"
-                                                        class="mt-0.5 rounded border-line text-brand-600 focus:ring-1 focus:ring-brand-500 disabled:opacity-50"
+                                                        class="mt-0.5 rounded border-line-input accent-brand focus:ring-1 focus:ring-brand disabled:opacity-50"
                                                     >
                                                 @endunless
                                                 <div class="min-w-0">
                                                     <p class="font-semibold text-ink">
-                                                        <span class="text-brand-700">{{ $column['letter'] }}</span>
+                                                        <span class="text-brand">{{ $column['letter'] }}</span>
                                                         &middot; {{ $response->vendor->company_name }}
                                                     </p>
                                                     <p class="mt-0.5 text-xs text-ink-muted">
@@ -744,11 +742,11 @@
                             <tbody>
                                 {{-- Photos --}}
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.photos_row') }}</span>
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-3 text-left align-top font-normal">
+                                        <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.photos_row') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-brand-50/70'" @endunless>
+                                        <td class="border-b border-line-soft px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             <x-photo-gallery :photos="$column['response']->photos->map(fn ($photo) => $photo->url())->all()" />
                                         </td>
                                     @endforeach
@@ -756,15 +754,15 @@
 
                                 {{-- Quality rank --}}
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.quality_rank_column') }}</span>
-                                        <span class="block text-[11px] text-ink-muted">{{ __('admin.request_detail.quality_rank_hint') }}</span>
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-3 text-left align-top font-normal">
+                                        <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.quality_rank_column') }}</span>
+                                        <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.quality_rank_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
                                         @php $rankLabel = __('enums.quality_rank.'.$column['response']->quality_rank->value); @endphp
-                                        <td class="border-b border-line px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-brand-50/70'" @endunless>
-                                            <span class="flex items-start gap-2">
-                                                <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-surface-muted text-xs font-semibold text-ink">{{ strtoupper($column['response']->quality_rank->value) }}</span>
+                                        <td class="border-b border-line-soft px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                            <span class="flex items-center gap-2">
+                                                <x-ui.rank-chip :rank="$column['response']->quality_rank" />
                                                 <span class="text-ink">{{ \Illuminate\Support\Str::after($rankLabel, ' -- ') }}</span>
                                             </span>
                                         </td>
@@ -773,12 +771,12 @@
 
                                 {{-- Vendor cost (admin only) --}}
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.cost_price_column') }}</span>
-                                        <span class="block text-[11px] text-ink-muted">{{ __('admin.request_detail.admin_only_hint') }}</span>
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-3 text-left align-top font-normal">
+                                        <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.cost_price_column') }}</span>
+                                        <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.admin_only_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line px-4 py-3 align-top font-mono font-semibold text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-brand-50/70'" @endunless>
+                                        <td class="border-b border-line-soft px-4 py-3 align-top tabular-nums font-semibold text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             ¥{{ number_format($column['response']->cost_price) }}
                                         </td>
                                     @endforeach
@@ -786,16 +784,16 @@
 
                                 {{-- Markup --}}
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.markup_row') }}</span>
-                                        <span class="block text-[11px] text-ink-muted">{{ __('admin.request_detail.markup_hint') }}</span>
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-3 text-left align-top font-normal">
+                                        <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.markup_row') }}</span>
+                                        <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.markup_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-brand-50/70'" @endunless>
+                                        <td class="border-b border-line-soft px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             @if ($column['isFree'])
                                                 <span class="text-ink-muted">{{ __('admin.request_detail.markup_free') }}</span>
                                             @elseif ($column['rate'] !== null && $column['margin'] !== null)
-                                                <span class="font-mono">{{ $column['rate'] }} %</span>
+                                                <span class="tabular-nums">{{ $column['rate'] }} %</span>
                                                 <span class="text-xs text-ink-muted">
                                                     &middot; {{ __('admin.request_detail.margin_amount', ['amount' => number_format($column['margin'])]) }}
                                                     @if ($column['minFee'] !== null && $column['margin'] === $column['minFee'])
@@ -811,12 +809,12 @@
 
                                 {{-- Buyer price --}}
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.buyer_price_column') }}</span>
-                                        <span class="block text-[11px] text-ink-muted">{{ __('admin.request_detail.part_only_hint') }}</span>
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-3 text-left align-top font-normal">
+                                        <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.buyer_price_column') }}</span>
+                                        <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.part_only_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line px-4 py-3 align-top font-mono text-base font-semibold text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-brand-50/70'" @endunless>
+                                        <td class="border-b border-line-soft px-4 py-3 align-top tabular-nums font-semibold text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             {{ $column['buyerPrice'] !== null ? '¥'.number_format($column['buyerPrice']) : __('admin.request_detail.not_provided') }}
                                         </td>
                                     @endforeach
@@ -824,14 +822,14 @@
 
                                 {{-- Estimated shipping (+ the override inputs, unchanged) --}}
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.shipping_fee_column') }}</span>
-                                        <span class="block text-[11px] text-ink-muted">{{ __('admin.request_detail.shipping_hint') }}</span>
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-3 text-left align-top font-normal">
+                                        <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.shipping_fee_column') }}</span>
+                                        <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.shipping_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
                                         @php $response = $column['response']; @endphp
-                                        <td class="border-b border-line px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $response->id }}) && 'bg-brand-50/70'" @endunless>
-                                            <span class="font-mono text-ink">{{ $column['shipping'] !== null ? '¥'.number_format($column['shipping']) : __('admin.request_detail.not_provided') }}</span>
+                                        <td class="border-b border-line-soft px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $response->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                            <span class="tabular-nums text-ink">{{ $column['shipping'] !== null ? '¥'.number_format($column['shipping']) : __('admin.request_detail.not_provided') }}</span>
                                             @if ($column['presentedQuote']?->shipping_fee_overridden)
                                                 <span class="ml-1 text-xs text-ink-muted">({{ __('admin.request_detail.shipping_overridden_note') }})</span>
                                             @endif
@@ -848,7 +846,7 @@
                                                             min="0"
                                                             wire:model="shippingFeeOverrides.{{ $response->id }}"
                                                             placeholder="{{ $column['calculatedShipping'] !== null ? number_format($column['calculatedShipping']) : '' }}"
-                                                            class="mt-1 block w-full rounded-md border border-line bg-surface px-2 py-1 text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                                                            class="mt-1 block w-full h-9 rounded-field border border-line-input bg-surface px-2.5 text-sm text-ink outline-none focus:border-2 focus:border-brand focus:shadow-[0_0_0_3px_rgba(41,84,166,0.14)]"
                                                         >
                                                     </div>
                                                     <div>
@@ -860,14 +858,14 @@
                                                             type="text"
                                                             wire:model="shippingFeeOverrideReasons.{{ $response->id }}"
                                                             placeholder="{{ __('admin.request_detail.shipping_override_reason_placeholder') }}"
-                                                            class="mt-1 block w-full rounded-md border border-line bg-surface px-2 py-1 text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                                                            class="mt-1 block w-full h-9 rounded-field border border-line-input bg-surface px-2.5 text-sm text-ink outline-none focus:border-2 focus:border-brand focus:shadow-[0_0_0_3px_rgba(41,84,166,0.14)]"
                                                         >
                                                     </div>
                                                     @error("shippingFeeOverrides.{$response->id}")
-                                                        <p class="text-xs text-red-600">{{ $message }}</p>
+                                                        <p class="text-xs text-danger">{{ $message }}</p>
                                                     @enderror
                                                     @error("shippingFeeOverrideReasons.{$response->id}")
-                                                        <p class="text-xs text-red-600">{{ $message }}</p>
+                                                        <p class="text-xs text-danger">{{ $message }}</p>
                                                     @enderror
                                                 </div>
                                             @endunless
@@ -877,12 +875,12 @@
 
                                 {{-- Buyer total --}}
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.buyer_total_row') }}</span>
-                                        <span class="block text-[11px] text-ink-muted">{{ __('admin.request_detail.buyer_total_hint') }}</span>
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-[#fafbfc] px-4 py-3.5 text-left align-top font-normal">
+                                        <span class="block text-[13px] font-[650] text-ink">{{ __('admin.request_detail.buyer_total_row') }}</span>
+                                        <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.buyer_total_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line px-4 py-3 align-top font-mono font-semibold text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-brand-50/70'" @endunless>
+                                        <td class="border-b border-line-soft px-4 py-3.5 align-top tabular-nums text-[17px] font-[650] text-ink {{ $column['tint'] ?: 'bg-[#fafbfc]' }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             {{ $column['total'] !== null ? '¥'.number_format($column['total']) : __('admin.request_detail.not_provided') }}
                                         </td>
                                     @endforeach
@@ -890,11 +888,11 @@
 
                                 {{-- Lead time --}}
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.lead_time_column') }}</span>
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-3 text-left align-top font-normal">
+                                        <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.lead_time_column') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-brand-50/70'" @endunless>
+                                        <td class="border-b border-line-soft px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             {{ __('enums.lead_time.'.$column['response']->lead_time->value) }}
                                         </td>
                                     @endforeach
@@ -902,11 +900,11 @@
 
                                 {{-- Weight --}}
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.weight_column') }}</span>
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-3 text-left align-top font-normal">
+                                        <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.weight_column') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line px-4 py-3 align-top font-mono text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-brand-50/70'" @endunless>
+                                        <td class="border-b border-line-soft px-4 py-3 align-top tabular-nums text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             {{ $column['response']->weight_kg !== null ? $formatNumber($column['response']->weight_kg).' kg' : __('admin.request_detail.not_provided') }}
                                         </td>
                                     @endforeach
@@ -914,13 +912,13 @@
 
                                 {{-- Dimensions --}}
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.dimensions_row') }}</span>
-                                        <span class="block text-[11px] text-ink-muted">{{ __('admin.request_detail.dimensions_hint') }}</span>
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-3 text-left align-top font-normal">
+                                        <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.dimensions_row') }}</span>
+                                        <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.dimensions_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
                                         @php $r = $column['response']; @endphp
-                                        <td class="border-b border-line px-4 py-3 align-top font-mono text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $r->id }}) && 'bg-brand-50/70'" @endunless>
+                                        <td class="border-b border-line-soft px-4 py-3 align-top tabular-nums text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $r->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             @if ($r->length_cm !== null && $r->width_cm !== null && $r->height_cm !== null)
                                                 {{ $formatNumber($r->length_cm) }} &times; {{ $formatNumber($r->width_cm) }} &times; {{ $formatNumber($r->height_cm) }} cm
                                             @else
@@ -932,12 +930,12 @@
 
                                 {{-- Condition notes --}}
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.condition_notes_row') }}</span>
-                                        <span class="block text-[11px] text-ink-muted">{{ __('admin.request_detail.condition_notes_hint') }}</span>
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-3 text-left align-top font-normal">
+                                        <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.condition_notes_row') }}</span>
+                                        <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.condition_notes_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="whitespace-normal border-b border-line px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-brand-50/70'" @endunless>
+                                        <td class="whitespace-normal border-b border-line-soft px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             {{ $column['response']->comment ?: __('admin.request_detail.not_provided') }}
                                         </td>
                                     @endforeach
@@ -946,45 +944,35 @@
                                 {{-- This quote's status --}}
                                 <tr>
                                     <th scope="row" class="sticky left-0 z-10 bg-surface px-4 py-3 text-left align-top font-normal">
-                                        <span class="block text-xs font-medium text-ink">{{ __('admin.request_detail.quote_status_row') }}</span>
-                                        <span class="block text-[11px] text-ink-muted">{{ __('admin.request_detail.quote_status_hint') }}</span>
+                                        <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.quote_status_row') }}</span>
+                                        <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.quote_status_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-brand-50/70'" @endunless>
+                                        <td class="px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             <div class="flex flex-wrap items-center gap-1.5">
                                                 @if ($column['isPresented'])
-                                                    <span class="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
-                                                        {{ __('admin.request_detail.presented_badge') }}
-                                                    </span>
+                                                    <x-ui.quote-badge state="presented" />
 
                                                     {{-- "Free (無償)" marks what the quote WOULD cost
                                                     the buyer if chosen -- once confirmed, the
                                                     free-confirmed badge takes over instead. --}}
                                                     @if ($column['isFree'] && ! $column['isPaidAndSelected'])
-                                                        <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-                                                            {{ __('admin.request_detail.free_badge') }}
-                                                        </span>
+                                                        <x-ui.quote-badge state="free" />
                                                     @endif
 
                                                     @if ($column['isBuyerSelected'])
-                                                        <span class="inline-flex rounded-full bg-brand-100 px-2.5 py-1 text-xs font-medium text-brand-700">
-                                                            {{ __('admin.request_detail.buyer_selected_badge') }}
-                                                        </span>
+                                                        <x-ui.quote-badge state="buyer_selected" />
                                                     @endif
 
                                                     @if ($column['isPaidAndSelected'])
-                                                        @if ($partRequest->is_free)
-                                                            <span class="inline-flex rounded-full bg-cyan-100 px-2.5 py-1 text-xs font-semibold text-cyan-800">
-                                                                {{ __('admin.request_detail.free_confirmed_badge') }}
-                                                            </span>
-                                                        @else
-                                                            <span class="inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">
-                                                                {{ __('admin.request_detail.paid_badge') }}
-                                                            </span>
-                                                        @endif
+                                                        <x-ui.quote-badge :state="$partRequest->is_free ? 'free_confirmed' : 'paid'" />
+                                                    @endif
+
+                                                    @if ($column['isOrderConfirmed'])
+                                                        <x-ui.quote-badge state="order_confirmed" />
                                                     @endif
                                                 @else
-                                                    <span class="text-xs font-medium text-brand-700" x-show="checked({{ $column['response']->id }})" x-cloak>{{ __('admin.request_detail.checked_to_present') }}</span>
+                                                    <span class="text-xs font-medium text-brand" x-show="checked({{ $column['response']->id }})" x-cloak>{{ __('admin.request_detail.checked_to_present') }}</span>
                                                     <span class="text-xs text-ink-muted" x-show="! checked({{ $column['response']->id }})">{{ __('admin.request_detail.not_presented') }}</span>
                                                 @endif
                                             </div>
@@ -999,8 +987,8 @@
                 {{-- No-stock replies: no quote to compare, so a compact
                 line rather than an empty column. --}}
                 @if ($noStockResponses->isNotEmpty())
-                    <div class="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3 text-sm">
-                        <span class="inline-flex rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700">{{ __('admin.request_detail.no_stock_badge') }}</span>
+                    <div class="flex flex-wrap items-center gap-2 border-t border-line px-6 py-3 text-sm">
+                        <span class="inline-flex rounded-full bg-[#fdeceb] px-2.5 py-[3px] text-xs font-semibold text-[#9b1c1c]">{{ __('admin.request_detail.no_stock_badge') }}</span>
                         @foreach ($noStockResponses as $response)
                             <span wire:key="no-stock-{{ $response->id }}" class="text-ink">
                                 {{ $response->vendor->company_name }}
@@ -1021,12 +1009,12 @@
                             ->isNotEmpty();
                     @endphp
                     @if ($hasSelectablePresentableQuotes)
-                        <div class="sticky bottom-4 z-20 m-4 rounded-lg border border-line bg-surface p-4 shadow-lg">
+                        <div class="sticky bottom-4 z-20 m-4 rounded-card border border-line bg-surface p-4 shadow-[0_8px_20px_rgba(17,24,39,0.08)]">
                             <div class="flex flex-wrap items-center justify-between gap-4">
                                 <div class="flex min-w-0 items-start gap-3">
                                     <span
-                                        class="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-muted text-sm font-semibold text-ink"
-                                        :class="selectedPresentable().length > 0 && 'bg-brand-50 text-brand-700'"
+                                        class="flex size-8 shrink-0 items-center justify-center rounded-field bg-canvas text-sm font-semibold text-ink tabular-nums"
+                                        :class="selectedPresentable().length > 0 && 'bg-brand-tint text-brand-deep'"
                                         x-text="selectedPresentable().length"
                                     >0</span>
                                     <div class="min-w-0">
@@ -1043,28 +1031,26 @@
                                     </div>
                                 </div>
 
-                                <button
-                                    type="button"
+                                <x-ui.button
                                     wire:click="presentSelectedQuotes"
                                     wire:confirm="{{ __('admin.request_detail.present_selected_confirm') }}"
                                     wire:loading.attr="disabled"
                                     wire:target="presentSelectedQuotes"
-                                    class="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <span x-text="selectedPresentable().length === 0
                                         ? @js(__('admin.request_detail.present_selected_button'))
                                         : (selectedPresentable().length === 1 ? @js(__('admin.request_detail.present_count_button_one')) : @js(__('admin.request_detail.present_count_button_many')).replace(':count', selectedPresentable().length))"
                                     >{{ __('admin.request_detail.present_selected_button') }}</span>
                                     <span aria-hidden="true">&rarr;</span>
-                                </button>
+                                </x-ui.button>
                             </div>
 
-                            <div class="mt-3 border-t border-line pt-3">
+                            <div class="mt-3 border-t border-line-soft pt-3">
                                 <label class="flex items-center gap-2 text-sm font-medium text-ink">
                                     <input
                                         type="checkbox"
                                         wire:model.live="presentAsFree"
-                                        class="rounded border-line text-brand-600 focus:ring-1 focus:ring-brand-500"
+                                        class="rounded border-line-input accent-brand focus:ring-1 focus:ring-brand"
                                     >
                                     {{ __('admin.request_detail.present_as_free_label') }}
                                 </label>
@@ -1081,9 +1067,9 @@
 
     {{-- Right sidebar: request info + vendor inquiry (打診) status.
     Read-only, built from data the component already passes. --}}
-    <aside class="space-y-4 lg:sticky lg:top-4 lg:self-start">
-        <section class="rounded-lg border border-line bg-surface p-5 shadow-sm">
-            <h2 class="text-sm font-semibold text-ink">{{ __('admin.request_detail.request_info_section') }}</h2>
+    <aside class="space-y-5 lg:sticky lg:top-4 lg:self-start">
+        <section class="rounded-card border border-line bg-surface p-6">
+            <h2 class="text-base font-[650] text-ink">{{ __('admin.request_detail.request_info_section') }}</h2>
 
             <dl class="mt-3 space-y-2 text-sm">
                 @php
@@ -1117,7 +1103,7 @@
                     <dt class="text-ink-muted">{{ __('admin.request_detail.reference_url_label') }}</dt>
                     <dd class="min-w-0 text-ink">
                         @if ($partRequest->reference_url)
-                            <a href="{{ $partRequest->reference_url }}" target="_blank" rel="noopener noreferrer" class="block truncate text-brand-700 hover:underline" title="{{ $partRequest->reference_url }}">
+                            <a href="{{ $partRequest->reference_url }}" target="_blank" rel="noopener noreferrer" class="block truncate text-brand hover:underline" title="{{ $partRequest->reference_url }}">
                                 {{ $partRequest->reference_url }}
                             </a>
                         @else
@@ -1135,7 +1121,7 @@
             @if ($partRequest->memo)
                 <div class="mt-3">
                     <p class="text-xs text-ink-muted">{{ __('admin.request_detail.memo_label') }}</p>
-                    <p class="mt-1 whitespace-pre-line rounded-md bg-surface-muted px-3 py-2 text-sm text-ink">{{ $partRequest->memo }}</p>
+                    <p class="mt-1 whitespace-pre-line rounded-field bg-canvas px-3 py-2 text-sm text-ink">{{ $partRequest->memo }}</p>
                 </div>
             @endif
         </section>
@@ -1147,13 +1133,13 @@
                 $responsesByVendorId = $vendorResponses->keyBy('vendor_id');
                 $firstInvitedAt = $invitedVendors->min(fn ($vendor) => $vendor->pivot->invited_at);
             @endphp
-            <section class="rounded-lg border border-line bg-surface p-5 shadow-sm">
+            <section class="rounded-card border border-line bg-surface p-6">
                 <div class="flex items-baseline justify-between gap-2">
-                    <h2 class="text-sm font-semibold text-ink">{{ __('admin.request_detail.inquiry_panel_section') }}</h2>
+                    <h2 class="text-base font-[650] text-ink">{{ __('admin.request_detail.inquiry_panel_section') }}</h2>
                     <span class="text-xs text-ink-muted">{{ __('admin.request_detail.inquiry_sent_at', ['date' => $firstInvitedAt->format('m-d H:i')]) }}</span>
                 </div>
 
-                <ul class="mt-3 divide-y divide-line">
+                <ul class="mt-3 divide-y divide-line-soft">
                     @foreach ($invitedVendors as $vendor)
                         @php $reply = $responsesByVendorId->get($vendor->id); @endphp
                         <li wire:key="inquiry-vendor-{{ $vendor->id }}" class="flex items-start justify-between gap-3 py-2.5">
@@ -1169,11 +1155,11 @@
                                 </p>
                             </div>
                             @if ($reply === null)
-                                <span class="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">{{ __('admin.request_detail.vendor_reply.pending') }}</span>
+                                <span class="shrink-0 rounded-full bg-[#eef0f3] px-2 py-[3px] text-xs font-semibold text-[#374151]">{{ __('admin.request_detail.vendor_reply.pending') }}</span>
                             @elseif ($reply->is_no_stock)
-                                <span class="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-muted">{{ __('admin.request_detail.vendor_reply.no_stock') }}</span>
+                                <span class="shrink-0 rounded-full bg-[#f1f3f6] px-2 py-[3px] text-xs font-semibold text-[#4b5563]">{{ __('admin.request_detail.vendor_reply.no_stock') }}</span>
                             @else
-                                <span class="shrink-0 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">{{ __('admin.request_detail.vendor_reply.quoted') }}</span>
+                                <span class="shrink-0 rounded-full bg-[#e2f4e8] px-2 py-[3px] text-xs font-semibold text-[#17603a]">{{ __('admin.request_detail.vendor_reply.quoted') }}</span>
                             @endif
                         </li>
                     @endforeach
