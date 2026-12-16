@@ -8,8 +8,37 @@
  * This app does not support a dark mode — never add `dark:` variants.
  */
 @theme {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* --- Heiwa Parts design system tokens (heiwa-design-system.md §1.2) ---
+       Tailwind v4 has no tailwind.config.js: theme.extend lives here as CSS
+       variables. --color-brand gives bg-brand, --color-brand-deep gives
+       bg-brand-deep, --radius-card gives rounded-card, and so on.
+       Fonts are loaded by the `fonts` option in vite.config.js and printed
+       into each layout's <head> by @fonts. */
+    --font-sans: 'Inter', 'Noto Sans JP', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    --color-brand: #2954a6;
+    --color-brand-deep: #1f4389;
+    --color-brand-tint: #e9effa;
+
+    --color-ink: #111827;
+    --color-ink-muted: #4b5563;
+    --color-ink-faint: #6b7280;
+
+    --color-line: #e6e8ec;
+    --color-line-soft: #eef0f3;
+    --color-line-input: #d9dde3;
+
+    --color-canvas: #f6f7f9;
+    --color-action: #ea580c;
+    --color-alert-badge: #c2410c;
+    --color-success: #22a35a;
+    --color-danger: #dc2626;
+
+    --radius-card: 10px;
+    --radius-field: 6px;
+
+    /* --- Pre-existing tokens, kept so current pages are unaffected --- */
 
     --color-brand-50: oklch(97.2% 0.02 255);
     --color-brand-100: oklch(93.5% 0.035 255);
@@ -26,9 +55,6 @@
 
     --color-surface: var(--color-white);
     --color-surface-muted: var(--color-slate-50);
-    --color-line: var(--color-slate-200);
-    --color-ink: var(--color-slate-900);
-    --color-ink-muted: var(--color-slate-500);
 }
 
 body {

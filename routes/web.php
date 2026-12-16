@@ -103,3 +103,10 @@ Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'vendor'])->group(
 // exemption in bootstrap/app.php). The webhook's own signature check
 // (StripeWebhookController) is what stands in for authentication here.
 Route::post('/webhooks/stripe', StripeWebhookController::class)->name('webhooks.stripe');
+
+// THROWAWAY: eyeball page for the shared UI components
+// (resources/views/dev/ui.blade.php). Registered in the local environment
+// only, so it never exists in production. Delete with the view.
+if (app()->environment('local')) {
+    Route::view('/_ui', 'dev.ui')->name('dev.ui');
+}
