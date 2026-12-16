@@ -8,8 +8,20 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('boots the application and serves the home page', function () {
-    $this->get('/')->assertOk();
+it('sends a guest at the base URL straight to the login page', function () {
+    $this->get('/')->assertRedirect(route('login'));
+
+    $this->followingRedirects()->get('/')
+        ->assertOk()
+        ->assertSee(__('auth.login.heading'));
+});
+
+it('lands a user on the login page after logging out', function () {
+    $this->actingAs(User::factory()->buyer()->create())
+        ->followingRedirects()
+        ->post('/logout')
+        ->assertOk()
+        ->assertSee(__('auth.login.heading'));
 });
 
 // --- vendor home (client revision: vendor inbox is the vendor's landing page) --

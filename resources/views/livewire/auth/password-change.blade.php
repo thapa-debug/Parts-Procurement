@@ -24,20 +24,31 @@
                 @enderror
             </div>
 
-            <div>
+            {{-- Same policy text + live checklist as registration
+            (x-auth.password-rules, mirroring Password::defaults()). --}}
+            <div x-data="{ pw: '' }">
                 <label for="password" class="block text-sm font-medium text-ink">
                     {{ __('auth.password_change.new_password_label') }} <x-required-mark />
                 </label>
                 <input
                     id="password"
                     type="password"
+                    x-on:input="pw = $event.target.value"
                     wire:model="password"
                     required
                     autocomplete="new-password"
+                    aria-describedby="password-rules @error('password') password-error @enderror"
+                    @error('password') aria-invalid="true" @enderror
                     class="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 >
+                <x-auth.password-rules class="mt-1.5" />
+                {{-- Every unmet rule at once, not just the first. --}}
                 @error('password')
-                    <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                    <ul id="password-error" class="mt-1.5 flex flex-col gap-0.5 text-sm text-red-600">
+                        @foreach ($errors->get('password') as $passwordError)
+                            <li>{{ $passwordError }}</li>
+                        @endforeach
+                    </ul>
                 @enderror
             </div>
 

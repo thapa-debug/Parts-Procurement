@@ -17,8 +17,10 @@
     --color-brand-300: oklch(76% 0.09 255);
     --color-brand-400: oklch(64% 0.12 258);
     --color-brand-500: oklch(53% 0.14 260);
-    --color-brand-600: oklch(45% 0.13 262);
-    --color-brand-700: oklch(37% 0.11 262);
+    /* 600/700 are the brand blue and its hover exactly, as in the
+       client's design reference (#2954a6 / #1f4389). */
+    --color-brand-600: #2954a6;
+    --color-brand-700: #1f4389;
     --color-brand-800: oklch(29% 0.085 262);
     --color-brand-900: oklch(22% 0.06 262);
 
@@ -32,6 +34,14 @@
 body {
     background-color: var(--color-surface-muted);
     color: var(--color-ink);
+}
+
+/* The auth brand panel's faint 40px grid (layouts/auth, x-auth.brand-panel). */
+@utility bg-auth-grid {
+    background-image:
+        linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
 }
 
 /* Alpine.js hides [x-cloak] elements itself once it boots -- this rule only

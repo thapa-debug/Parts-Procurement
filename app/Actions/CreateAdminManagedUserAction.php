@@ -4,7 +4,7 @@ namespace App\Actions;
 
 use App\Enums\UserRole;
 use App\Models\User;
-use Illuminate\Support\Str;
+use App\Support\TemporaryPassword;
 
 /**
  * Shared onboarding mechanism for admin-created buyer/vendor accounts
@@ -22,7 +22,7 @@ class CreateAdminManagedUserAction
      */
     public function execute(string $name, string $email, UserRole $role): array
     {
-        $temporaryPassword = Str::password(16);
+        $temporaryPassword = TemporaryPassword::generate();
 
         $user = User::create([
             'name' => $name,

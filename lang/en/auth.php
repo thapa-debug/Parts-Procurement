@@ -24,16 +24,74 @@ return [
     */
 
     'login' => [
-        'title' => 'Log In',
-        'heading' => 'Sign in to your account',
-        'subheading' => 'Enter your email and password to continue.',
+        'title' => 'Sign in',
+        'heading' => 'Welcome back',
+        'subheading' => 'Sign in to your Heiwa Parts account.',
         'email_label' => 'Email',
         'email_placeholder' => 'you@example.com',
         'password_label' => 'Password',
-        'remember_label' => 'Remember me',
-        'submit' => 'Log In',
-        'no_account' => "Don't have an account?",
-        'register_link' => 'Sign up',
+        'show' => 'Show',
+        'hide' => 'Hide',
+        'show_password' => 'Show password',
+        'hide_password' => 'Hide password',
+        'remember_label' => 'Keep me signed in on this device',
+        'submit' => 'Sign in',
+        'no_account' => 'New to Heiwa Parts?',
+        'register_link' => 'Create a buyer account',
+        'supplier_note' => 'Supplier in Japan? Sign in with the account Heiwa Parts set up for you.',
+        // Deliberately Japanese inside the English file: it is addressed to
+        // Japanese vendors on the shared login screen (rendered lang="ja").
+        'supplier_note_ja' => '仕入先の方も同じ画面からログインできます。',
+        'secure_note' => "Encrypted connection · we'll never ask for your password by email",
+        'language_label' => 'Language',
+        'language_coming_soon' => 'Japanese interface coming soon',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | UI copy — auth brand panel (layouts/auth, x-auth.brand-panel)
+    |--------------------------------------------------------------------------
+    */
+
+    'brand' => [
+        'eyebrow' => 'Japanese auto parts · sourced for the world',
+        'tagline_line1' => 'The right part from Japan.',
+        'tagline_line2' => 'Verified before it ships.',
+        'description' => 'Heiwa Parts sources used and new auto parts from trusted dismantlers and suppliers across Japan. Tell us the vehicle and part, compare graded options with real photos, and pay securely — we handle the rest.',
+        'features' => [
+            'suppliers' => [
+                'title' => 'Vetted Japanese suppliers',
+                'body' => 'One trusted broker between you and the source.',
+            ],
+            'graded' => [
+                'title' => 'Graded S · A · B · C, with photos',
+                'body' => 'Know the condition before you pay.',
+            ],
+            'secure' => [
+                'title' => 'Secure payment, tracked delivery',
+                'body' => 'Card payments by Stripe. Inspected in Yokohama, shipped with tracking.',
+            ],
+        ],
+        'steps_label' => 'How it works',
+        'steps' => [
+            'account' => [
+                'title' => 'Create your account',
+                'body' => 'Our team reviews and approves new businesses.',
+            ],
+            'request' => [
+                'title' => 'Request a part',
+                'body' => 'Vehicle, chassis number and the part you need.',
+            ],
+            'compare' => [
+                'title' => 'Compare graded options',
+                'body' => 'Grade, photos, condition and price for each.',
+            ],
+            'pay' => [
+                'title' => 'Pay and track',
+                'body' => 'Pay by card. Inspected in Yokohama and shipped with tracking.',
+            ],
+        ],
+        'copyright' => '© :year Heiwa Auto · Yokohama, Japan',
     ],
 
     /*
@@ -41,6 +99,24 @@ return [
     | UI copy — forced password-change screen
     |--------------------------------------------------------------------------
     */
+
+    /*
+    |--------------------------------------------------------------------------
+    | UI copy — the password policy (x-auth.password-rules)
+    |--------------------------------------------------------------------------
+    |
+    | Shown wherever a password is set (register, password change). Mirrors
+    | Password::defaults() in AppServiceProvider -- keep them in step.
+    |
+    */
+
+    'password_rules' => [
+        'help' => 'Use at least 8 characters, including an uppercase and a lowercase letter, a number, and a special character (e.g. ! ? # -).',
+        'length' => '8+ characters',
+        'mixed_case' => 'Upper & lowercase',
+        'number' => 'A number',
+        'symbol' => 'A special character',
+    ],
 
     'password_change' => [
         'title' => 'Set a New Password',
@@ -60,25 +136,29 @@ return [
     */
 
     'register' => [
-        'title' => 'Create Account',
+        'title' => 'Create account',
         'heading' => 'Create your buyer account',
-        'subheading' => 'Register to start requesting parts.',
-        'name_label' => 'Your name',
+        'name_label' => 'Full name',
         'name_placeholder' => 'e.g. Jane Smith',
-        'email_label' => 'Email',
+        'email_label' => 'Work email',
         'email_placeholder' => 'you@example.com',
         'password_label' => 'Password',
         'confirm_password_label' => 'Confirm password',
         'company_name_label' => 'Company name',
         'company_name_placeholder' => 'e.g. Acme Imports Ltd',
         'phone_label' => 'Phone',
+        'phone_hint' => '(for delivery and urgent order questions)',
         'phone_placeholder' => 'e.g. +61 4 1234 5678',
         'country_label' => 'Default destination country',
         'country_placeholder_option' => '-- Select a country --',
         'country_help' => 'Where parts you order will usually ship to -- can be changed per request later.',
         'submit' => 'Create account',
         'already_have_account' => 'Already have an account?',
-        'login_link' => 'Log in',
+        'login_link' => 'Sign in',
+        // True to the flow: a self-registered buyer can log in at once but
+        // starts unapproved (BuyerProfile::isApproved()), and is emailed by
+        // ApproveBuyerAction once approved.
+        'review_note' => "Every new business account is reviewed by our team. You can sign in right away, and we'll email you once you're approved to place requests.",
     ],
 
     /*

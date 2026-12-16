@@ -16,8 +16,8 @@ function fillValidRegisterForm($component)
     return $component
         ->set('name', 'Jane Buyer')
         ->set('email', 'jane@example.com')
-        ->set('password', 'my-strong-password1')
-        ->set('password_confirmation', 'my-strong-password1')
+        ->set('password', 'My-strong-password1')
+        ->set('password_confirmation', 'My-strong-password1')
         ->set('company_name', 'Acme Imports')
         ->set('phone', '090-0000-0000')
         ->set('country_id', Country::factory()->create()->id);
@@ -25,6 +25,38 @@ function fillValidRegisterForm($component)
 
 it('renders the registration page for a guest', function () {
     $this->get('/register')->assertOk()->assertSee(__('auth.register.heading'));
+});
+
+// --- the restyled (split-screen) form keeps every binding ----------------
+
+it('keeps every field bound to the component and submitting to register()', function () {
+    $html = $this->get('/register')->assertOk()->getContent();
+
+    foreach (['name', 'email', 'password', 'password_confirmation', 'company_name', 'country_id', 'phone'] as $field) {
+        expect($html)->toContain('wire:model="'.$field.'"');
+    }
+
+    expect($html)
+        ->toContain('wire:submit="register"')
+        ->toContain('href="'.route('login').'"')
+        // Split-screen auth layout with the register page's steps list.
+        ->toContain(__('auth.brand.steps.account.title'))
+        ->not->toContain(__('auth.brand.features.suppliers.title'))
+        ->not->toContain(__('app.logout'));
+});
+
+it('marks the failing field invalid and shows its message', function () {
+    Livewire::test(Register::class)
+        ->call('register')
+        ->assertHasErrors(['name' => 'required'])
+        ->assertSeeHtml('id="name-error"')
+        ->assertSeeHtml('aria-invalid="true"');
+});
+
+it('shows the features list on login, not the register steps', function () {
+    $this->get('/login')
+        ->assertSee(__('auth.brand.features.suppliers.title'))
+        ->assertDontSee(__('auth.brand.steps.account.title'));
 });
 
 it('offers only active countries in the dropdown, excluding inactive ones', function () {

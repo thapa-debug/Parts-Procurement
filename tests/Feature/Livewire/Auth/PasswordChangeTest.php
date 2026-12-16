@@ -16,8 +16,8 @@ it('rejects the wrong current password', function () {
     Livewire::actingAs($user)
         ->test(PasswordChange::class)
         ->set('current_password', 'not-the-right-password')
-        ->set('password', 'new-strong-password1')
-        ->set('password_confirmation', 'new-strong-password1')
+        ->set('password', 'New-strong-password1')
+        ->set('password_confirmation', 'New-strong-password1')
         ->call('update')
         ->assertHasErrors(['current_password']);
 
@@ -30,7 +30,7 @@ it('rejects a mismatched confirmation', function () {
     Livewire::actingAs($user)
         ->test(PasswordChange::class)
         ->set('current_password', 'correct-password')
-        ->set('password', 'new-strong-password1')
+        ->set('password', 'New-strong-password1')
         ->set('password_confirmation', 'does-not-match')
         ->call('update')
         ->assertHasErrors(['password']);
@@ -57,14 +57,14 @@ it('updates the password, clears must_change_password, and redirects home', func
     Livewire::actingAs($user)
         ->test(PasswordChange::class)
         ->set('current_password', 'correct-password')
-        ->set('password', 'new-strong-password1')
-        ->set('password_confirmation', 'new-strong-password1')
+        ->set('password', 'New-strong-password1')
+        ->set('password_confirmation', 'New-strong-password1')
         ->call('update')
         ->assertRedirect('/');
 
     $user->refresh();
 
-    expect(Hash::check('new-strong-password1', $user->password))->toBeTrue()
+    expect(Hash::check('New-strong-password1', $user->password))->toBeTrue()
         ->and($user->must_change_password)->toBeFalse();
 });
 
@@ -80,8 +80,8 @@ it('lets an admin-created user complete the forced password change and reach the
 
     Livewire::test(PasswordChange::class)
         ->set('current_password', $result['temporary_password'])
-        ->set('password', 'new-strong-password1')
-        ->set('password_confirmation', 'new-strong-password1')
+        ->set('password', 'New-strong-password1')
+        ->set('password_confirmation', 'New-strong-password1')
         ->call('update')
         ->assertRedirect('/');
 

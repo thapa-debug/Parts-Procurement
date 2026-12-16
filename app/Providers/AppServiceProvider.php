@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +24,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->fixServeCommandTemporaryDirectoryOnWindows();
+
+        // The one password policy, used everywhere a user sets a password
+        // (Register, PasswordChange) via Password::defaults(), and met by
+        // generated temporary passwords too (App\Support\TemporaryPassword).
+        // The helper text (auth.password_rules) and the live checklist
+        // (x-auth.password-rules) describe exactly these rules -- keep them
+        // in step if this changes.
+        Password::defaults(fn () => Password::min(8)
+            ->letters()
+            ->mixedCase()
+            ->numbers()
+            ->symbols());
 
         // Universal invariant (CLAUDE.md 14): email verification gates the
         // ability to act (buyer creating a request, vendor responding to an

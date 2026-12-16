@@ -8,8 +8,14 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Attributes\Layout;
 use Livewire\Component;
 
+/**
+ * Uses the split-screen auth layout (layouts/auth), the pair of the login
+ * page, with the brand panel's numbered "how it works" steps.
+ */
+#[Layout('components.layouts.auth')]
 class Register extends Component
 {
     public string $name = '';
@@ -34,7 +40,7 @@ class Register extends Component
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'confirmed', Password::defaults()],
             'company_name' => ['required', 'string', 'max:255'],
             'country_id' => ['required', 'integer', Rule::exists('countries', 'id')->where('is_active', true)],
             'phone' => ['required', 'string', 'max:255'],
@@ -63,6 +69,7 @@ class Register extends Component
     {
         return view('livewire.auth.register', [
             'activeCountries' => Country::query()->active()->orderBy('name')->get(),
-        ])->title(__('auth.register.title'));
+        ])->title(__('auth.register.title'))
+            ->layoutData(['brandList' => 'steps']);
     }
 }

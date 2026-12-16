@@ -3,7 +3,7 @@
 namespace App\Actions;
 
 use App\Models\User;
-use Illuminate\Support\Str;
+use App\Support\TemporaryPassword;
 
 /**
  * Recovery for a lost admin-issued temporary password (CreateAdminManagedUserAction):
@@ -18,7 +18,7 @@ class ResetTemporaryPasswordAction
      */
     public function execute(User $user): array
     {
-        $temporaryPassword = Str::password(16);
+        $temporaryPassword = TemporaryPassword::generate();
 
         $user->update([
             'password' => $temporaryPassword,

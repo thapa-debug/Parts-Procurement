@@ -25,6 +25,13 @@ use App\Livewire\Vendor\RequestResponse;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
+    // The site's front door is the login page: a guest at the base URL
+    // goes straight there (it links on to buyer signup). Logging out
+    // redirects to '/', so it lands here too.
+    if (auth()->guest()) {
+        return redirect()->route('login');
+    }
+
     // A vendor's home is their inbox, not the generic landing page --
     // this runs after EnsureMustChangePassword (global web-group
     // middleware, so it already redirected away if that flag is set)
