@@ -9,6 +9,7 @@ return [
     'admin' => [
         'new' => 'New',
         'vendor_inquiry' => 'Vendor inquiry',
+        'quotes_to_review' => 'Quotes to review',
         'quoted' => 'Quoted to buyer',
         'awaiting_payment' => 'Awaiting payment',
         'paid' => 'Paid · confirm order',
@@ -26,6 +27,7 @@ return [
     'buyer' => [
         'new' => 'Received',
         'vendor_inquiry' => 'Sourcing',
+        'quotes_to_review' => 'Sourcing',
         'quoted' => 'Options ready',
         'awaiting_payment' => 'Awaiting payment',
         'paid' => 'Paid',
@@ -40,6 +42,7 @@ return [
     // in the app locale (English) until a Japanese vendor portal is on.
     'vendor' => [
         'vendor_inquiry' => 'Not answered',
+        'quotes_to_review' => 'Answered',
         'quoted' => 'Answered',
         'awaiting_payment' => 'Answered',
         'ordered_to_vendor' => 'Order confirmed',

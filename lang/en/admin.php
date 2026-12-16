@@ -335,8 +335,11 @@ return [
 
     'request_board' => [
         'title' => 'Requests',
-        'subheading' => 'Every part request submitted by a buyer, across every stage of the pipeline.',
-        'search_placeholder' => 'Search by request code, buyer, car model, or part...',
+        // Header subline: how many requests are in the "Needs your action" group, across every tab.
+        'needs_attention' => '{0} Nothing needs your attention right now|{1} 1 request needs your attention|[2,*] :count requests need your attention',
+        'search_placeholder' => 'Search code, buyer, car model, or part',
+        'search_label' => 'Search requests',
+        'search_shortcut' => 'Press / to search',
         'empty' => 'No requests here yet.',
         'empty_all' => 'No requests yet. Once a buyer submits one, it will appear here.',
 
@@ -351,14 +354,24 @@ return [
         ],
 
         'table' => [
-            'code' => 'Request',
+            'request' => 'Request',
             'buyer' => 'Buyer',
-            'part_type' => 'Type',
-            'details' => 'Car / Part',
-            'requested_at' => 'Requested',
+            'vehicle' => 'Vehicle · Chassis',
+            'part' => 'Part',
+            'vendor_quotes' => 'Vendor quotes',
             'status' => 'Status',
-            'actions' => 'Actions',
+            'updated' => 'Updated',
         ],
+
+        // Row groups within the active tab (PartRequest::needsAdminAction()).
+        'groups' => [
+            'needs_action' => 'Needs your action',
+            'waiting' => 'Waiting on others',
+        ],
+
+        // Vendor-quotes column: responded = real quotes + no-stock replies.
+        'responded' => ':responded of :invited responded',
+        'not_sent' => 'Not sent to vendors',
 
         'part_type' => [
             'used' => 'Used',
@@ -390,7 +403,6 @@ return [
         'reference_url_badge' => 'Reference URL',
         'reference_url_badge_title' => 'Has a reference URL -- can be sourced directly instead of sent to vendors',
         'url_sourced_badge' => 'URL-sourced',
-        'view_link' => 'View',
 
         // Vendor-inquiry progress: real quotes out of the vendors invited.
         'quotes_received' => '{1} :quotes / :invited quote received|[0,*] :quotes / :invited quotes received',

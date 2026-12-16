@@ -9,6 +9,7 @@ return [
 
     'vendor' => [
         'vendor_inquiry' => '未回答',
+        'quotes_to_review' => '回答済み',
         'quoted' => '回答済み',
         'awaiting_payment' => '回答済み',
         'ordered_to_vendor' => '注文確定',

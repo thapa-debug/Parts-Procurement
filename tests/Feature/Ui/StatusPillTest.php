@@ -26,10 +26,25 @@ it('has a config entry with colours for every request status', function (Request
     }
 })->with(RequestStatus::cases());
 
-it('has no config entry for a status the enum does not have', function () {
+it('has no config entry for a status the enum does not have, except marked derived ones', function () {
     $enumValues = array_map(fn (RequestStatus $s) => $s->value, RequestStatus::cases());
+    $real = collect(config('statuses'))->reject(fn (array $entry) => $entry['derived'] ?? false);
+    $derived = collect(config('statuses'))->filter(fn (array $entry) => $entry['derived'] ?? false);
 
-    expect(array_keys(config('statuses')))->toEqualCanonicalizing($enumValues);
+    expect($real->keys()->all())->toEqualCanonicalizing($enumValues);
+
+    // A derived (display-only) key must never collide with a real status.
+    foreach ($derived->keys() as $key) {
+        expect(RequestStatus::tryFrom($key))->toBeNull();
+    }
+});
+
+it('has labels and colours for every derived, display-only entry', function () {
+    expect(config('statuses.quotes_to_review.derived'))->toBeTrue();
+
+    foreach (['admin_label', 'buyer_label', 'vendor_label'] as $field) {
+        expect(Lang::has(config("statuses.quotes_to_review.{$field}"), 'en', false))->toBeTrue();
+    }
 });
 
 it('shows each audience only its own label', function () {

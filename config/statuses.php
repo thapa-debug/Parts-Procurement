@@ -23,6 +23,9 @@ use App\Enums\RequestStatus;
 | admin_url_label: the admin label for a URL-sourced request (no vendor),
 | the same override PartRequest::adminStatusLabel() applies.
 |
+| 'derived' => true marks a DISPLAY-ONLY entry: never a DB value, never a
+| RequestStatus case, never stored -- only ever chosen by a display rule.
+|
 */
 
 return [
@@ -39,6 +42,18 @@ return [
         'buyer_label' => 'statuses.buyer.vendor_inquiry',
         'vendor_label' => 'statuses.vendor.vendor_inquiry',
         'bg' => '#eef0f3', 'fg' => '#374151', 'dot' => '#8b95a3',   // slate
+    ],
+
+    // DERIVED, display-only -- NOT a DB status or RequestStatus case. A
+    // vendor_inquiry request with at least one real quote in, shown warm
+    // because the admin must review and present
+    // (PartRequest::adminBoardStatusKey()).
+    'quotes_to_review' => [
+        'derived' => true,
+        'admin_label' => 'statuses.admin.quotes_to_review',
+        'buyer_label' => 'statuses.buyer.quotes_to_review',
+        'vendor_label' => 'statuses.vendor.quotes_to_review',
+        'bg' => '#ffe8d9', 'fg' => '#9a3412', 'dot' => '#ea580c',   // warm
     ],
 
     RequestStatus::Quoted->value => [

@@ -427,8 +427,13 @@ it('shows "Purchased from URL", not "Ordered to vendor", once a URL request is p
 
     $html = Livewire::actingAs($admin)->test(RequestBoard::class)->html();
 
-    expect(substr_count($html, __('admin.request_board.status_url.ordered_to_vendor')))->toBe(1)
-        ->and(substr_count($html, __('admin.request_board.status.ordered_to_vendor')))->toBe(1);
+    // The board's pill reads config/statuses.php (statuses.admin_url.*).
+    // Counted as pill text (right after the pill's dot) -- "Order
+    // confirmed" is also a tab name.
+    $pill = fn (string $label) => substr_count($html, 'aria-hidden="true"></span>'.$label);
+
+    expect($pill(__('statuses.admin_url.ordered_to_vendor')))->toBe(1)
+        ->and($pill(__('statuses.admin.ordered_to_vendor')))->toBe(1);
 });
 
 it('reads the shared label for every other status of a URL request', function (RequestStatus $status) {

@@ -18,6 +18,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Lang;
 
+/**
+ * Count attributes added by withCount(PartRequest::responseCounts()) --
+ * null unless that was loaded.
+ *
+ * @property-read int|null $invited_vendors_count
+ * @property-read int|null $quotes_count
+ * @property-read int|null $no_stock_replies_count
+ */
 #[Fillable([
     'buyer_id', 'request_code', 'part_type', 'maker_id', 'car_model', 'vin',
     'oem_part_number', 'part_name', 'reference_url', 'memo',
@@ -103,6 +111,79 @@ class PartRequest extends Model
             'vendorResponses as quotes_count' => fn (Builder $query) => $query->where('is_no_stock', false),
             'vendorResponses as no_stock_replies_count' => fn (Builder $query) => $query->where('is_no_stock', true),
         ];
+    }
+
+    /**
+     * Requests waiting on the ADMIN (the request board's "Needs your
+     * action" group and header count): a new request to broadcast, a paid
+     * one to confirm to a vendor, or an inquiry with at least one real
+     * quote in to review and present. needsAdminAction() is the same rule
+     * for one loaded row -- keep the two in step.
+     *
+     * @param  Builder<PartRequest>  $query
+     * @return Builder<PartRequest>
+     */
+    public function scopeNeedsAdminAction(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query) {
+            $query->whereIn('status', [RequestStatus::New, RequestStatus::Paid])
+                ->orWhere(function (Builder $query) {
+                    $query->where('status', RequestStatus::VendorInquiry)
+                        ->whereHas('vendorResponses', fn (Builder $query) => $query->where('is_no_stock', false));
+                });
+        });
+    }
+
+    /**
+     * Needs-action requests first (scopeNeedsAdminAction), so the board's
+     * "Needs your action" group is never split across pages. Reuses the
+     * scope's own SQL, so the rule exists in one place.
+     *
+     * @param  Builder<PartRequest>  $query
+     * @return Builder<PartRequest>
+     */
+    public function scopeOrderByNeedsAdminAction(Builder $query): Builder
+    {
+        $needsAction = static::query()->needsAdminAction()->select('id');
+
+        return $query->orderByRaw(
+            'CASE WHEN part_requests.id IN ('.$needsAction->toSql().') THEN 0 ELSE 1 END',
+            $needsAction->getBindings(),
+        );
+    }
+
+    /**
+     * scopeNeedsAdminAction()'s rule for one row. Needs quotes_count, so
+     * load responseCounts() first (the board does, via withCount).
+     */
+    public function needsAdminAction(): bool
+    {
+        return match ($this->status) {
+            RequestStatus::New, RequestStatus::Paid => true,
+            RequestStatus::VendorInquiry => $this->hasQuotesToReview(),
+            default => false,
+        };
+    }
+
+    /**
+     * The status key the admin board shows (config/statuses.php): the real
+     * status, except an inquiry with a real quote in reads as the derived,
+     * display-only 'quotes_to_review'. Needs quotes_count loaded.
+     */
+    public function adminBoardStatusKey(): string
+    {
+        return $this->status === RequestStatus::VendorInquiry && $this->hasQuotesToReview()
+            ? 'quotes_to_review'
+            : $this->status->value;
+    }
+
+    private function hasQuotesToReview(): bool
+    {
+        if ($this->quotes_count === null) {
+            throw new \LogicException('Load PartRequest::responseCounts() before checking for quotes to review.');
+        }
+
+        return $this->quotes_count > 0;
     }
 
     /**

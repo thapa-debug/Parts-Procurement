@@ -101,46 +101,157 @@ it('shows a Free (無償) badge for a free request, but not for a regular paid o
         ->assertDontSee(__('admin.request_board.free_badge'));
 });
 
-// --- quotes received (vendor_inquiry) -------------------------------------------
+// --- vendor quotes column ------------------------------------------------------
 
-it('shows how many invited vendors have quoted on a vendor_inquiry row, noting no-stock replies separately', function () {
+it('shows how many invited vendors have responded, counting quotes and no-stock replies', function () {
     $admin = User::factory()->admin()->create();
     // 5 invited: 3 quoted, 1 no stock, 1 not replied yet.
     inquiryWithResponses(invited: 5, quotes: 3, noStock: 1);
 
     Livewire::actingAs($admin)
         ->test(RequestBoard::class)
-        ->assertSee('3 / 5 quotes received')
-        ->assertSee('1 no stock');
+        ->assertSee(__('admin.request_board.responded', ['responded' => 4, 'invited' => 5]))
+        // The quote / no-stock breakdown stays available on hover.
+        ->assertSee(__('admin.request_board.quotes_received_title', ['quotes' => 3, 'invited' => 5, 'no_stock' => 1]));
 });
 
-it('shows 0 of N, with no no-stock note, while nobody has replied', function () {
+it('shows 0 of N while nobody has replied', function () {
     $admin = User::factory()->admin()->create();
     inquiryWithResponses(invited: 2, quotes: 0, noStock: 0);
 
     Livewire::actingAs($admin)
         ->test(RequestBoard::class)
-        ->assertSee('0 / 2 quotes received')
-        ->assertDontSee(__('admin.request_board.no_stock_replies', ['count' => 0]));
+        ->assertSee(__('admin.request_board.responded', ['responded' => 0, 'invited' => 2]));
 });
 
-it('never counts a no-stock reply as a quote', function () {
+it('colours the progress bar green once a quote is in, red when every vendor has no stock', function () {
     $admin = User::factory()->admin()->create();
-    inquiryWithResponses(invited: 3, quotes: 1, noStock: 2);
+
+    inquiryWithResponses(invited: 2, quotes: 1, noStock: 0);
+    expect(Livewire::actingAs($admin)->test(RequestBoard::class)->html())
+        ->toContain('rounded-full bg-success');
+
+    PartRequest::query()->delete();
+    inquiryWithResponses(invited: 2, quotes: 0, noStock: 2);
+    expect(Livewire::actingAs($admin)->test(RequestBoard::class)->html())
+        ->toContain('rounded-full bg-danger')
+        ->not->toContain('rounded-full bg-success');
+});
+
+it('says "not sent" on a request that has not been broadcast to vendors', function () {
+    $admin = User::factory()->admin()->create();
+    PartRequest::factory()->create(['status' => RequestStatus::New]);
 
     Livewire::actingAs($admin)
         ->test(RequestBoard::class)
-        ->assertSee('1 / 3 quote received')
-        ->assertSee('2 no stock');
+        ->assertSee(__('admin.request_board.not_sent'));
 });
 
-it('shows the quote count only at the vendor_inquiry stage', function () {
+// --- row data -------------------------------------------------------------------
+
+it('shows the buyer country, maker, model and VIN on each row, and links the whole row', function () {
     $admin = User::factory()->admin()->create();
-    inquiryWithResponses(invited: 2, quotes: 2, noStock: 0, attributes: ['status' => RequestStatus::Quoted]);
+    $request = PartRequest::factory()->create(['car_model' => 'Crown Athlete', 'vin' => 'NT31-215440']);
+    $request->load('buyer.country', 'maker');
+
+    $html = Livewire::actingAs($admin)->test(RequestBoard::class)->html();
+
+    expect($html)
+        ->toContain(e($request->buyer->country->name))
+        ->toContain(e($request->maker->name.' Crown Athlete'))
+        ->toContain('NT31-215440')
+        ->toMatch('/<a\s+href="'.preg_quote(route('admin.requests.show', $request), '/').'"[^>]*wire:key="request-'.$request->id.'"/');
+});
+
+// --- needs-action grouping ------------------------------------------------------
+
+it('groups new, paid and quotes-to-review rows under "Needs your action", the rest under "Waiting on others"', function () {
+    $admin = User::factory()->admin()->create();
+    // Distinct created_at, so the newest-first order within each group is fixed.
+    PartRequest::factory()->create(['status' => RequestStatus::New, 'car_model' => 'New Model', 'created_at' => now()->subHours(5)]);
+    PartRequest::factory()->create(['status' => RequestStatus::Paid, 'car_model' => 'Paid Model', 'created_at' => now()->subHours(4)]);
+    inquiryWithResponses(invited: 2, quotes: 1, noStock: 0, attributes: ['car_model' => 'Reviewable Model', 'created_at' => now()->subHours(3)]);
+    inquiryWithResponses(invited: 2, quotes: 0, noStock: 1, attributes: ['car_model' => 'Waiting Inquiry Model', 'created_at' => now()->subHours(2)]);
+    PartRequest::factory()->create(['status' => RequestStatus::Quoted, 'car_model' => 'Quoted Model', 'created_at' => now()->subHours(1)]);
 
     Livewire::actingAs($admin)
         ->test(RequestBoard::class)
-        ->assertDontSee('quotes received');
+        ->assertSeeInOrder([
+            __('admin.request_board.groups.needs_action'),
+            'Reviewable Model', 'Paid Model', 'New Model',
+            __('admin.request_board.groups.waiting'),
+            'Quoted Model', 'Waiting Inquiry Model',
+        ]);
+});
+
+it('keeps the needs-action rows together on the first page, ahead of newer waiting rows', function () {
+    $admin = User::factory()->admin()->create();
+    PartRequest::factory()->create(['status' => RequestStatus::New, 'car_model' => 'Old Action Model', 'created_at' => now()->subDays(30)]);
+    PartRequest::factory()->count(15)->create(['status' => RequestStatus::Quoted]);
+
+    Livewire::actingAs($admin)
+        ->test(RequestBoard::class)
+        ->assertSee('Old Action Model');
+});
+
+it('hides a group header when that group has no rows', function () {
+    $admin = User::factory()->admin()->create();
+    PartRequest::factory()->create(['status' => RequestStatus::Shipped]);
+
+    Livewire::actingAs($admin)
+        ->test(RequestBoard::class)
+        ->assertSee(__('admin.request_board.groups.waiting'))
+        ->assertDontSee(__('admin.request_board.groups.needs_action'));
+});
+
+it('counts every needs-action request in the header, across all tabs', function () {
+    $admin = User::factory()->admin()->create();
+    PartRequest::factory()->create(['status' => RequestStatus::New]);
+    PartRequest::factory()->create(['status' => RequestStatus::Paid]);
+    inquiryWithResponses(invited: 1, quotes: 1, noStock: 0);
+    PartRequest::factory()->create(['status' => RequestStatus::Shipped]);
+
+    Livewire::actingAs($admin)
+        ->test(RequestBoard::class)
+        ->set('tab', 'shipped')
+        ->assertSee(trans_choice('admin.request_board.needs_attention', 3, ['count' => 3]));
+});
+
+it('agrees between the needs-action query scope and the per-row rule', function () {
+    foreach (RequestStatus::cases() as $status) {
+        PartRequest::factory()->create(['status' => $status]);
+    }
+    inquiryWithResponses(invited: 2, quotes: 1, noStock: 0);
+    inquiryWithResponses(invited: 2, quotes: 0, noStock: 2);
+
+    $byScope = PartRequest::query()->needsAdminAction()->pluck('id')->sort()->values()->all();
+    $byRow = PartRequest::query()->withCount(PartRequest::responseCounts())->get()
+        ->filter(fn (PartRequest $request) => $request->needsAdminAction())
+        ->pluck('id')->sort()->values()->all();
+
+    expect($byScope)->toBe($byRow)->toHaveCount(3);
+});
+
+// --- status pill ----------------------------------------------------------------
+
+it('shows "Quotes to review" instead of "Vendor inquiry" once a real quote is in', function () {
+    $admin = User::factory()->admin()->create();
+    inquiryWithResponses(invited: 2, quotes: 1, noStock: 0);
+
+    Livewire::actingAs($admin)
+        ->test(RequestBoard::class)
+        ->assertSee(__('statuses.admin.quotes_to_review'))
+        ->assertDontSee(__('statuses.admin.vendor_inquiry'));
+});
+
+it('keeps "Vendor inquiry" while only no-stock replies are in', function () {
+    $admin = User::factory()->admin()->create();
+    inquiryWithResponses(invited: 2, quotes: 0, noStock: 1);
+
+    Livewire::actingAs($admin)
+        ->test(RequestBoard::class)
+        ->assertSee(__('statuses.admin.vendor_inquiry'))
+        ->assertDontSee(__('statuses.admin.quotes_to_review'));
 });
 
 it('counts every row in the page query -- no extra query per inquiry row', function () {
@@ -244,7 +355,7 @@ it('lists an awaiting_payment request under the quoted tab, labelled as awaiting
 
     $component->set('tab', 'quoted')
         ->assertSee('Awaiting Model')
-        ->assertSee(__('admin.request_board.status.awaiting_payment'));
+        ->assertSee(__('statuses.admin.awaiting_payment'));
 
     $component->set('tab', 'order_confirmed')
         ->assertDontSee('Awaiting Model');
