@@ -379,24 +379,6 @@ return [
             'both' => 'Either',
         ],
 
-        'status' => [
-            'new' => 'New',
-            'vendor_inquiry' => 'Vendor inquiry',
-            'quoted' => 'Quoted',
-            'awaiting_payment' => 'Awaiting payment',
-            'paid' => 'Paid',
-            'ordered_to_vendor' => 'Ordered to vendor',
-            'procurement_failed' => 'Procurement failed',
-            'shipped' => 'Shipped',
-            'received' => 'Received',
-        ],
-        // Overrides for a URL-sourced request (PartRequest::adminStatusLabel()):
-        // it shares the statuses above but has no vendor. Statuses not
-        // listed here read the same as above.
-        'status_url' => [
-            'ordered_to_vendor' => 'Purchased from URL',
-        ],
-
         'free_badge' => 'Free (無償)',
         // A `new` request with a reference URL -- the admin can source it
         // directly (SetUrlPriceAction) instead of sending it to vendors.
@@ -413,14 +395,10 @@ return [
     'request_detail' => [
         'breadcrumb_label' => 'Breadcrumb',
         'received_at' => 'Received :date',
-        // Display-only label for a vendor_inquiry request with at least one
-        // real quote in -- not a status of its own.
-        'quotes_to_review' => 'Quotes to review',
+        // Hover text on a derived status pill (Quotes to review): the real status.
         'status_title' => 'Status: :status',
         'stepper' => [
             'aria_label' => 'Request progress',
-            'order_confirmed' => 'Order confirmed',
-            'order_confirmed_url' => 'Purchased from URL',
             'skipped_url_sourced' => 'Skipped -- sourced from URL',
         ],
 

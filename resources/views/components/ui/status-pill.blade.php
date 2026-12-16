@@ -5,8 +5,8 @@
     from config/statuses.php, for the given audience (admin | buyer |
     vendor): each party sees its own label, never another's. Renders
     nothing when that audience has no label for the status.
-    url-sourced: admin only, the "Purchased from URL" override (same rule
-    as PartRequest::adminStatusLabel()).
+    url-sourced: admin only, the "Purchased from URL" override
+    (admin_url_label: a URL-sourced request has no vendor).
     status: a RequestStatus or its DB string.
 --}}
 @php

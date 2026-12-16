@@ -1,11 +1,11 @@
 <div>
     @php
-        // Display-only label over the real status (never a status of its
-        // own): a vendor_inquiry request with at least one real quote in
-        // reads "Quotes to review". quotes_count is only loaded at
-        // vendor_inquiry (RequestDetail::render()).
-        $quotesToReview = $partRequest->status === \App\Enums\RequestStatus::VendorInquiry
-            && ($partRequest->quotes_count ?? 0) > 0;
+        // The status key shown on this page, the same one the board shows
+        // (PartRequest::adminBoardStatusKey(), config/statuses.php): the
+        // real status, or the derived, display-only 'quotes_to_review'.
+        // quotes_count is loaded at vendor_inquiry (RequestDetail::render()),
+        // the only status where the rule needs it.
+        $statusKey = $partRequest->adminBoardStatusKey();
     @endphp
 
     {{-- Header: breadcrumb, part name + status pill, request meta. --}}
@@ -18,20 +18,15 @@
     <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 class="text-2xl font-semibold text-ink">{{ $partRequest->part_name }}</h1>
 
-        @if ($quotesToReview)
-            <span
-                class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700"
-                title="{{ __('admin.request_detail.status_title', ['status' => $partRequest->adminStatusLabel()]) }}"
-            >
-                <span class="size-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
-                {{ __('admin.request_detail.quotes_to_review') }}
-            </span>
-        @else
-            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium {{ $partRequest->status->badgeClasses() }}">
-                <span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>
-                {{ $partRequest->adminStatusLabel() }}
-            </span>
-        @endif
+        {{-- A derived label (Quotes to review) names the real status on hover. --}}
+        <x-ui.status-pill
+            :status="$statusKey"
+            audience="admin"
+            :url-sourced="$partRequest->is_url_sourced"
+            :title="$statusKey !== $partRequest->status->value
+                ? __('admin.request_detail.status_title', ['status' => __(config('statuses.'.$partRequest->status->value.'.admin_label'))])
+                : null"
+        />
 
         @if ($partRequest->is_url_sourced)
             <span class="inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">{{ __('admin.request_detail.url_priced_badge') }}</span>
@@ -50,7 +45,7 @@
         <span>{{ __('admin.request_detail.received_at', ['date' => $partRequest->created_at->format('Y-m-d H:i')]) }}</span>
     </p>
 
-    <x-admin.request-stepper class="mt-5" :status="$partRequest->status" :quotes-to-review="$quotesToReview" :url-sourced="$partRequest->is_url_sourced" />
+    <x-admin.request-stepper class="mt-5" :status="$partRequest->status" :quotes-to-review="$statusKey === 'quotes_to_review'" :url-sourced="$partRequest->is_url_sourced" />
 
     {{-- Two-column body: main (actions + quotes) and a right sidebar
     (request info + vendor inquiry). The main column is min-w-0 so the

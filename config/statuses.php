@@ -21,7 +21,7 @@ use App\Enums\RequestStatus;
 | red = failed.
 |
 | admin_url_label: the admin label for a URL-sourced request (no vendor),
-| the same override PartRequest::adminStatusLabel() applies.
+| shown by <x-ui.status-pill url-sourced> and the request stepper.
 |
 | 'derived' => true marks a DISPLAY-ONLY entry: never a DB value, never a
 | RequestStatus case, never stored -- only ever chosen by a display rule.

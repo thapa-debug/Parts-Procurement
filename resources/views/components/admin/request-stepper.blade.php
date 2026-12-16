@@ -8,20 +8,34 @@ rather than done: a reference-URL request is priced straight from its URL
 (SetUrlPriceAction) and never goes to vendors -- its connectors are dashed
 too, so the path visibly bypasses that step -- and its order step reads
 "Purchased from URL" (MarkPurchasedFromUrlAction) instead of "Order
-confirmed". --}}
+confirmed".
+
+Every status word here comes from config/statuses.php's admin labels
+(statuses.admin.*), the vocabulary the board's pills use, so the two pages
+can't drift. A step node shows the short form: the label up to " · "
+("Paid · confirm order" reads "Paid"). --}}
 @props(['status', 'quotesToReview' => false, 'urlSourced' => false])
 
 @php
-    $steps = [
-        ['status' => \App\Enums\RequestStatus::New, 'label' => __('admin.request_board.status.new')],
-        ['status' => \App\Enums\RequestStatus::VendorInquiry, 'label' => __('admin.request_board.status.vendor_inquiry')],
-        ['status' => \App\Enums\RequestStatus::Quoted, 'label' => __('admin.request_board.status.quoted')],
-        ['status' => \App\Enums\RequestStatus::AwaitingPayment, 'label' => __('admin.request_board.status.awaiting_payment')],
-        ['status' => \App\Enums\RequestStatus::Paid, 'label' => __('admin.request_board.status.paid')],
-        ['status' => \App\Enums\RequestStatus::OrderedToVendor, 'label' => $urlSourced ? __('admin.request_detail.stepper.order_confirmed_url') : __('admin.request_detail.stepper.order_confirmed')],
-        ['status' => \App\Enums\RequestStatus::Shipped, 'label' => __('admin.request_board.status.shipped')],
-        ['status' => \App\Enums\RequestStatus::Received, 'label' => __('admin.request_board.status.received')],
-    ];
+    // Short form of a config/statuses.php admin label (see above).
+    $label = fn (string $key, string $field = 'admin_label') => \Illuminate\Support\Str::before(__(config("statuses.{$key}.{$field}")), ' · ');
+
+    $steps = collect([
+        \App\Enums\RequestStatus::New,
+        \App\Enums\RequestStatus::VendorInquiry,
+        \App\Enums\RequestStatus::Quoted,
+        \App\Enums\RequestStatus::AwaitingPayment,
+        \App\Enums\RequestStatus::Paid,
+        \App\Enums\RequestStatus::OrderedToVendor,
+        \App\Enums\RequestStatus::Shipped,
+        \App\Enums\RequestStatus::Received,
+    ])->map(fn ($stepStatus) => [
+        'status' => $stepStatus,
+        // The order step of a URL-sourced request: "Purchased from URL".
+        'label' => $urlSourced && $stepStatus === \App\Enums\RequestStatus::OrderedToVendor
+            ? $label($stepStatus->value, 'admin_url_label')
+            : $label($stepStatus->value),
+    ])->all();
 
     $failed = $status === \App\Enums\RequestStatus::ProcurementFailed;
     $currentStatus = $failed ? \App\Enums\RequestStatus::OrderedToVendor : $status;
@@ -85,9 +99,9 @@ confirmed". --}}
                     @if ($isSkipped)
                         <span class="whitespace-nowrap text-[11px] text-indigo-700">{{ __('admin.request_detail.stepper.skipped_url_sourced') }}</span>
                     @elseif ($isFailed)
-                        <span class="whitespace-nowrap text-[11px] text-red-600">{{ __('admin.request_board.status.procurement_failed') }}</span>
+                        <span class="whitespace-nowrap text-[11px] text-red-600">{{ $label(\App\Enums\RequestStatus::ProcurementFailed->value) }}</span>
                     @elseif ($isCurrent && $quotesToReview && $step['status'] === \App\Enums\RequestStatus::VendorInquiry)
-                        <span class="whitespace-nowrap text-[11px] text-amber-700">{{ __('admin.request_detail.quotes_to_review') }}</span>
+                        <span class="whitespace-nowrap text-[11px] text-amber-700">{{ $label('quotes_to_review') }}</span>
                     @endif
                 </span>
             </li>

@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\VendorProfile;
 use App\Models\VendorResponse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -684,7 +685,7 @@ it('shows awaiting payment to the admin, with no paid banner and no confirm-orde
 
     Livewire::actingAs($admin)
         ->test(RequestDetail::class, ['partRequest' => $request])
-        ->assertSee(__('admin.request_board.status.awaiting_payment'))
+        ->assertSee(__('statuses.admin.awaiting_payment'))
         ->assertDontSee(__('admin.request_detail.paid_banner_heading'))
         ->assertDontSee(__('admin.request_detail.confirm_order_section'));
 });
@@ -742,7 +743,9 @@ it('labels a vendor_inquiry request with at least one quote "Quotes to review" -
 
     Livewire::actingAs($admin)
         ->test(RequestDetail::class, ['partRequest' => $request])
-        ->assertSee(__('admin.request_detail.quotes_to_review'));
+        ->assertSee(__('statuses.admin.quotes_to_review'))
+        // Hovering the derived pill names the real status.
+        ->assertSee(__('admin.request_detail.status_title', ['status' => __('statuses.admin.vendor_inquiry')]));
 
     expect($request->fresh()->status)->toBe(RequestStatus::VendorInquiry);
 });
@@ -753,8 +756,8 @@ it('keeps the plain "Vendor inquiry" label while no real quote is in -- no-stock
 
     Livewire::actingAs($admin)
         ->test(RequestDetail::class, ['partRequest' => $request])
-        ->assertDontSee(__('admin.request_detail.quotes_to_review'))
-        ->assertSee(__('admin.request_board.status.vendor_inquiry'));
+        ->assertDontSee(__('statuses.admin.quotes_to_review'))
+        ->assertSee(__('statuses.admin.vendor_inquiry'));
 });
 
 it('marks the current lifecycle stage in the stepper', function (RequestStatus $status, string $currentLabel) {
@@ -769,6 +772,26 @@ it('marks the current lifecycle stage in the stepper', function (RequestStatus $
     'awaiting payment' => [RequestStatus::AwaitingPayment, 'Awaiting payment'],
     'ordered to vendor' => [RequestStatus::OrderedToVendor, 'Order confirmed'],
 ]);
+
+it('labels every stepper step with the short form of the board\'s status label', function () {
+    $admin = User::factory()->admin()->create();
+    $request = PartRequest::factory()->create(['status' => RequestStatus::Paid]);
+
+    $html = Livewire::actingAs($admin)->test(RequestDetail::class, ['partRequest' => $request])->html();
+
+    foreach (RequestStatus::cases() as $status) {
+        if ($status === RequestStatus::ProcurementFailed) {
+            continue; // not a step of its own -- a caption on the order step
+        }
+
+        $short = Str::before(__(config("statuses.{$status->value}.admin_label")), ' · ');
+        expect($html)->toContain('">'.e($short).'</span>');
+    }
+
+    // The full pill label stays in the header; the step shows the short form.
+    expect(__('statuses.admin.paid'))->toContain(' · ')
+        ->and($html)->toContain(e(__('statuses.admin.paid')));
+});
 
 it('shows procurement_failed in red on the "Order confirmed" step', function () {
     $admin = User::factory()->admin()->create();

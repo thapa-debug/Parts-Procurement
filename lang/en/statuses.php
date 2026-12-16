@@ -6,6 +6,8 @@
 
 return [
 
+    // The request stepper (x-admin.request-stepper) shows the short form of
+    // these: the label up to " · " ("Paid · confirm order" -> "Paid").
     'admin' => [
         'new' => 'New',
         'vendor_inquiry' => 'Vendor inquiry',
@@ -19,7 +21,7 @@ return [
         'received' => 'Received',
     ],
 
-    // URL-sourced requests have no vendor (PartRequest::adminStatusLabel()).
+    // URL-sourced requests have no vendor (config/statuses.php admin_url_label).
     'admin_url' => [
         'ordered_to_vendor' => 'Purchased from URL',
     ],

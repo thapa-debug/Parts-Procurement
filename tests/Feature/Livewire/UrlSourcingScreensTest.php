@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\VendorProfile;
 use App\Notifications\UrlQuotePricedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
@@ -392,8 +393,8 @@ it('labels the order step "Purchased from URL" on a URL-sourced request, and das
         ->test(AdminRequestDetail::class, ['partRequest' => $request])
         ->html();
 
-    expect($html)->toContain(__('admin.request_detail.stepper.order_confirmed_url'))
-        ->and($html)->not->toContain(__('admin.request_detail.stepper.order_confirmed'))
+    expect($html)->toContain(__('statuses.admin_url.ordered_to_vendor'))
+        ->and($html)->not->toContain(__('statuses.admin.ordered_to_vendor'))
         // The two connectors either side of the skipped Vendor inquiry step.
         ->and(substr_count($html, 'border-dashed border-brand-600'))->toBe(2);
 });
@@ -406,8 +407,8 @@ it('keeps "Order confirmed" and solid connectors on a vendor-flow request', func
         ->test(AdminRequestDetail::class, ['partRequest' => $request])
         ->html();
 
-    expect($html)->toContain(__('admin.request_detail.stepper.order_confirmed'))
-        ->and($html)->not->toContain(__('admin.request_detail.stepper.order_confirmed_url'))
+    expect($html)->toContain(__('statuses.admin.ordered_to_vendor'))
+        ->and($html)->not->toContain(__('statuses.admin_url.ordered_to_vendor'))
         ->and($html)->not->toContain('h-0 border-t border-dashed');
 });
 
@@ -422,8 +423,8 @@ it('shows "Purchased from URL", not "Ordered to vendor", once a URL request is p
 
     Livewire::actingAs($admin)
         ->test(AdminRequestDetail::class, ['partRequest' => $request->fresh()])
-        ->assertSee(__('admin.request_board.status_url.ordered_to_vendor'))
-        ->assertDontSee(__('admin.request_board.status.ordered_to_vendor'));
+        ->assertSee(__('statuses.admin_url.ordered_to_vendor'))
+        ->assertDontSee(__('statuses.admin.ordered_to_vendor'));
 
     $html = Livewire::actingAs($admin)->test(RequestBoard::class)->html();
 
@@ -437,9 +438,9 @@ it('shows "Purchased from URL", not "Ordered to vendor", once a URL request is p
 });
 
 it('reads the shared label for every other status of a URL request', function (RequestStatus $status) {
-    $request = PartRequest::factory()->make(['status' => $status, 'is_url_sourced' => true]);
+    $html = Blade::render('<x-ui.status-pill :status="$status" audience="admin" url-sourced />', ['status' => $status]);
 
-    expect($request->adminStatusLabel())->toBe(__('admin.request_board.status.'.$status->value));
+    expect($html)->toContain(e(__('statuses.admin.'.$status->value)));
 })->with(fn () => collect(RequestStatus::cases())
     ->reject(fn (RequestStatus $status) => $status === RequestStatus::OrderedToVendor)
     ->map(fn (RequestStatus $status) => [$status])
