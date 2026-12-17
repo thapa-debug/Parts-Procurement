@@ -506,3 +506,15 @@ it('drops the "we will contact you if selected" line once the order is confirmed
         ->test(RequestResponse::class, ['partRequest' => $request])
         ->assertSee(__('vendor.request_response.submitted_help'));
 });
+
+it('offers "Copy address" on the confirmed vendor\'s delivery address, and only there', function () {
+    [$request, $confirmedUser, $otherUser] = confirmedOrderWithTwoVendors();
+
+    Livewire::actingAs($confirmedUser)
+        ->test(RequestResponse::class, ['partRequest' => $request])
+        ->assertSeeInOrder([__('vendor.request_response.delivery_section'), __('vendor.request_response.copy_address'), 'Chiba yard']);
+
+    Livewire::actingAs($otherUser)
+        ->test(RequestResponse::class, ['partRequest' => $request])
+        ->assertDontSee(__('vendor.request_response.copy_address'));
+});

@@ -5,11 +5,21 @@ namespace App\Livewire\Vendor;
 use App\Models\PartRequest;
 use App\Models\User;
 use App\Models\VendorProfile;
+use App\Models\VendorResponse;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection as SupportCollection;
 use Livewire\Component;
 
 class Inbox extends Component
 {
+    /** The inquiries card's tab: 'awaiting' (not answered) or 'replied'. */
+    public string $tab = 'awaiting';
+
+    public function selectTab(string $tab): void
+    {
+        $this->tab = in_array($tab, ['awaiting', 'replied'], true) ? $tab : 'awaiting';
+    }
+
     public function mount(): void
     {
         $this->authorize('viewVendorInbox', PartRequest::class);
@@ -44,10 +54,37 @@ class Inbox extends Component
 
         return view('livewire.vendor.inbox', [
             'confirmed' => $confirmed->values(),
+            'myCosts' => $this->myCosts($vendorProfile, $confirmed->modelKeys()),
             'pending' => $pending,
             'responded' => $invited->where('responded', true)->diff($confirmed)->values(),
+            'activeTab' => in_array($this->tab, ['awaiting', 'replied'], true) ? $this->tab : 'awaiting',
             'subline' => $this->subline($confirmed->count(), $pending->count()),
         ])->title(__('vendor.inbox.title'));
+    }
+
+    /**
+     * The vendor's own quoted cost on each order confirmed to them, keyed
+     * by request id -- read from their own response only, and scoped by
+     * confirmed_vendor_id so no other vendor's order is ever looked at.
+     * (The delivery address and next steps live on the request page.)
+     *
+     * @param  array<int, int>  $requestIds
+     * @return SupportCollection<int, int|null>
+     */
+    private function myCosts(VendorProfile $vendorProfile, array $requestIds): SupportCollection
+    {
+        return PartRequest::query()
+            ->select('id')
+            ->addSelect(['my_cost' => VendorResponse::query()
+                ->select('cost_price')
+                ->whereColumn('part_request_id', 'part_requests.id')
+                ->where('vendor_id', $vendorProfile->id)
+                ->limit(1),
+            ])
+            ->whereKey($requestIds)
+            ->where('confirmed_vendor_id', $vendorProfile->id)
+            ->toBase()
+            ->pluck('my_cost', 'id');
     }
 
     /**

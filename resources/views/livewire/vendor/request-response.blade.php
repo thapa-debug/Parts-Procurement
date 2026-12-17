@@ -30,9 +30,19 @@
             </div>
 
             <div class="grid gap-6 p-6 sm:grid-cols-2">
-                <div>
-                    <h3 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">{{ __('vendor.request_response.delivery_section') }}</h3>
-                    <div class="mt-2 rounded-field border border-line-soft bg-canvas p-4 text-sm leading-relaxed text-ink">
+                <div x-data="{ copied: false }">
+                    <div class="flex items-center justify-between gap-3">
+                        <h3 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">{{ __('vendor.request_response.delivery_section') }}</h3>
+                        <button
+                            type="button"
+                            x-on:click="navigator.clipboard.writeText($refs.address.innerText.trim()).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                            class="rounded-field px-2 py-1 text-xs font-semibold text-brand hover:bg-brand-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                        >
+                            <span x-show="! copied">{{ __('vendor.request_response.copy_address') }}</span>
+                            <span x-show="copied" x-cloak>{{ __('vendor.request_response.copied') }}</span>
+                        </button>
+                    </div>
+                    <div x-ref="address" class="mt-2 rounded-field border border-line-soft bg-canvas p-4 text-sm leading-relaxed text-ink">
                         <x-receiving-address :part-request="$deliveryAddress" />
                     </div>
                 </div>
@@ -171,53 +181,56 @@
                     </div>
                 </section>
             @else
-                <x-ui.card>
-                    <form wire:submit="sendResponse" class="space-y-6">
-                        {{-- Your price --}}
-                        <div class="flex flex-col gap-1.5">
-                            <label for="cost_price" class="{{ $labelClass }}">{{ __('vendor.request_response.cost_price_label') }} <x-required-mark /></label>
-                            <div class="relative max-w-xs">
-                                <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-mono text-base font-semibold text-ink-muted">¥</span>
-                                <input
-                                    id="cost_price"
-                                    type="number"
-                                    wire:model="cost_price"
-                                    placeholder="{{ __('vendor.request_response.cost_price_placeholder') }}"
-                                    @error('cost_price') aria-invalid="true" @enderror
-                                    class="{{ $controlClass('cost_price') }} h-12 pr-3.5 pl-8 font-mono text-lg font-semibold"
-                                >
+                {{-- Tighter padding than <x-ui.card> -- the form is long. --}}
+                <div class="rounded-card border border-line bg-surface p-5">
+                    <form wire:submit="sendResponse" class="space-y-4">
+                        {{-- Your price + lead time, side by side --}}
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div class="flex flex-col gap-1.5">
+                                <label for="cost_price" class="{{ $labelClass }}">{{ __('vendor.request_response.cost_price_label') }} <x-required-mark /></label>
+                                <div class="relative">
+                                    <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-mono text-base font-semibold text-ink-muted">¥</span>
+                                    <input
+                                        id="cost_price"
+                                        type="number"
+                                        wire:model="cost_price"
+                                        placeholder="{{ __('vendor.request_response.cost_price_placeholder') }}"
+                                        @error('cost_price') aria-invalid="true" @enderror
+                                        class="{{ $controlClass('cost_price') }} h-12 pr-3.5 pl-8 font-mono text-lg font-semibold"
+                                    >
+                                </div>
+                                <p class="text-xs text-ink-muted">{{ __('vendor.request_response.cost_price_help') }}</p>
+                                @error('cost_price')
+                                    <p class="{{ $errorClass }}">{{ $message }}</p>
+                                @enderror
                             </div>
-                            <p class="text-xs text-ink-muted">{{ __('vendor.request_response.cost_price_help') }}</p>
-                            @error('cost_price')
-                                <p class="{{ $errorClass }}">{{ $message }}</p>
-                            @enderror
-                        </div>
 
-                        {{-- Lead time: the existing fixed choices (LeadTime enum). --}}
-                        <div class="flex flex-col gap-1.5">
-                            <label for="lead_time" class="{{ $labelClass }}">{{ __('vendor.request_response.lead_time_label') }} <x-required-mark /></label>
-                            <select id="lead_time" wire:model="lead_time" class="{{ $controlClass('lead_time') }} h-[46px] max-w-xs px-3.5">
-                                <option value=""></option>
-                                @foreach (\App\Enums\LeadTime::cases() as $option)
-                                    <option value="{{ $option->value }}">{{ __('enums.lead_time.'.$option->value) }}</option>
-                                @endforeach
-                            </select>
-                            @error('lead_time')
-                                <p class="{{ $errorClass }}">{{ $message }}</p>
-                            @enderror
+                            {{-- Lead time: the existing fixed choices (LeadTime enum). --}}
+                            <div class="flex flex-col gap-1.5">
+                                <label for="lead_time" class="{{ $labelClass }}">{{ __('vendor.request_response.lead_time_label') }} <x-required-mark /></label>
+                                <select id="lead_time" wire:model="lead_time" class="{{ $controlClass('lead_time') }} h-12 px-3.5">
+                                    <option value=""></option>
+                                    @foreach (\App\Enums\LeadTime::cases() as $option)
+                                        <option value="{{ $option->value }}">{{ __('enums.lead_time.'.$option->value) }}</option>
+                                    @endforeach
+                                </select>
+                                @error('lead_time')
+                                    <p class="{{ $errorClass }}">{{ $message }}</p>
+                                @enderror
+                            </div>
                         </div>
 
                         {{-- Quality rank as selectable cards (§2.2). --}}
                         <fieldset>
                             <legend class="{{ $labelClass }}">{{ __('vendor.request_response.quality_rank_label') }} <x-required-mark /></legend>
-                            <div class="mt-1.5 grid gap-2 sm:grid-cols-2">
+                            <div class="mt-1.5 grid grid-cols-2 gap-2 lg:grid-cols-4">
                                 @foreach (\App\Enums\QualityRank::cases() as $option)
-                                    <label class="flex cursor-pointer items-start gap-3 rounded-card border border-line-input bg-surface p-3 transition hover:border-brand/40 has-checked:border-2 has-checked:border-brand has-checked:bg-brand-tint has-focus-visible:ring-2 has-focus-visible:ring-brand/40">
+                                    <label class="flex cursor-pointer items-start gap-2 rounded-field border border-line-input bg-surface px-2.5 py-2 transition hover:border-brand/40 has-checked:border-2 has-checked:border-brand has-checked:bg-brand-tint has-focus-visible:ring-2 has-focus-visible:ring-brand/40">
                                         <input type="radio" wire:model="quality_rank" value="{{ $option->value }}" class="sr-only">
-                                        <x-ui.rank-chip :rank="$option" />
-                                        <span>
-                                            <span class="block text-sm font-semibold text-ink">{{ __('ui.rank.'.$option->value) }}</span>
-                                            <span class="block text-xs text-ink-muted">{{ \Illuminate\Support\Str::after(__('enums.quality_rank.'.$option->value), ' -- ') }}</span>
+                                        <x-ui.rank-chip :rank="$option" class="[&>span:first-child]:size-6 [&>span:first-child]:text-xs" />
+                                        <span class="min-w-0">
+                                            <span class="block text-[13px] leading-tight font-semibold text-ink">{{ __('ui.rank.'.$option->value) }}</span>
+                                            <span class="mt-0.5 block text-[11px] leading-snug text-ink-muted">{{ \Illuminate\Support\Str::after(__('enums.quality_rank.'.$option->value), ' -- ') }}</span>
                                         </span>
                                     </label>
                                 @endforeach
@@ -228,15 +241,15 @@
                         </fieldset>
 
                         {{-- Packed weight & size --}}
-                        <div class="rounded-card border border-line-soft bg-canvas p-4">
+                        <div class="rounded-card border border-line-soft bg-canvas px-3.5 py-3">
                             <p class="{{ $labelClass }}">{{ __('vendor.request_response.weight_dimensions_section') }} <x-required-mark /></p>
                             <p class="mt-0.5 text-xs text-ink-muted">{{ __('vendor.request_response.weight_dimensions_help') }}</p>
 
-                            <div class="mt-4 grid gap-4 sm:grid-cols-[160px_minmax(0,1fr)]">
+                            <div class="mt-2.5 grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
                                 <div class="flex flex-col gap-1.5">
                                     <label for="weight_kg" class="text-xs font-semibold text-ink-muted">{{ __('vendor.request_response.weight_label') }}</label>
                                     <div class="relative">
-                                        <input id="weight_kg" type="number" step="0.01" min="0" wire:model="weight_kg" placeholder="{{ __('vendor.request_response.weight_placeholder') }}" class="{{ $controlClass('weight_kg') }} h-[46px] pr-10 pl-3.5">
+                                        <input id="weight_kg" type="number" step="0.01" min="0" wire:model="weight_kg" placeholder="{{ __('vendor.request_response.weight_placeholder') }}" class="{{ $controlClass('weight_kg') }} h-10 pr-10 pl-3.5">
                                         <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs text-ink-muted">{{ __('vendor.request_response.weight_unit') }}</span>
                                     </div>
                                     @error('weight_kg')
@@ -249,7 +262,7 @@
                                     <div class="flex items-start gap-2">
                                         @foreach (['length', 'width', 'height'] as $dimension)
                                             @if (! $loop->first)
-                                                <span class="pt-3 text-sm text-ink-faint" aria-hidden="true">&times;</span>
+                                                <span class="pt-2.5 text-sm text-ink-faint" aria-hidden="true">&times;</span>
                                             @endif
                                             <div class="flex-1">
                                                 <div class="relative">
@@ -261,11 +274,10 @@
                                                         wire:model="{{ $dimension }}_cm"
                                                         placeholder="{{ __('vendor.request_response.'.$dimension.'_placeholder') }}"
                                                         aria-label="{{ __('vendor.request_response.'.$dimension.'_caption') }}"
-                                                        class="{{ $controlClass($dimension.'_cm') }} h-[46px] pr-10 pl-3.5"
+                                                        class="{{ $controlClass($dimension.'_cm') }} h-10 pr-8 pl-3"
                                                     >
-                                                    <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs text-ink-muted">{{ __('vendor.request_response.dimensions_unit') }}</span>
+                                                    <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs text-ink-muted">{{ __('vendor.request_response.dimensions_unit') }}</span>
                                                 </div>
-                                                <p class="mt-1 text-center text-xs text-ink-faint">{{ __('vendor.request_response.'.$dimension.'_caption') }}</p>
                                             </div>
                                         @endforeach
                                     </div>
@@ -281,7 +293,7 @@
                         {{-- Condition & notes --}}
                         <div class="flex flex-col gap-1.5">
                             <label for="comment" class="{{ $labelClass }}">{{ __('vendor.request_response.comment_label') }}</label>
-                            <textarea id="comment" rows="3" wire:model="comment" placeholder="{{ __('vendor.request_response.comment_placeholder') }}" class="{{ $controlClass('comment') }} px-3.5 py-2.5"></textarea>
+                            <textarea id="comment" rows="2" wire:model="comment" placeholder="{{ __('vendor.request_response.comment_placeholder') }}" class="{{ $controlClass('comment') }} px-3.5 py-2.5"></textarea>
                             @error('comment')
                                 <p class="{{ $errorClass }}">{{ $message }}</p>
                             @enderror
@@ -396,11 +408,11 @@
                             @enderror
                         </div>
 
-                        <div class="flex justify-end border-t border-line-soft pt-5">
+                        <div class="flex justify-end border-t border-line-soft pt-4">
                             <x-ui.button type="submit" size="lg" busy-target="sendResponse">{{ __('vendor.request_response.submit_button') }}</x-ui.button>
                         </div>
                     </form>
-                </x-ui.card>
+                </div>
             @endif
         </div>
     </div>

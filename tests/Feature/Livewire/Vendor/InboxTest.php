@@ -38,7 +38,12 @@ it('lists only requests broadcast to this vendor, split into pending and respond
     Livewire::actingAs($vendorUser)
         ->test(Inbox::class)
         ->assertSee('Pending bumper')
+        ->assertDontSee('Responded headlight')
+        ->assertDontSee('Never sent to me')
+        // Responded requests are under the "Replied" tab.
+        ->call('selectTab', 'replied')
         ->assertSee('Responded headlight')
+        ->assertDontSee('Pending bumper')
         ->assertDontSee('Never sent to me');
 });
 
@@ -78,8 +83,10 @@ it('lists a confirmed order in its own prominent section, ahead of and not under
             $request->request_code,
             __('vendor.inbox.pending_section'),
             __('vendor.inbox.responded_section'),
-            __('vendor.inbox.responded_empty'),
-        ]);
+        ])
+        // ...and not repeated under "Replied".
+        ->call('selectTab', 'replied')
+        ->assertSee(__('vendor.inbox.responded_empty'));
 });
 
 it('shows another invited vendor the same request as plainly responded, with no confirmed badge', function () {
@@ -89,6 +96,8 @@ it('shows another invited vendor the same request as plainly responded, with no 
         ->test(Inbox::class)
         ->assertDontSee(__('vendor.inbox.confirmed_section'))
         ->assertDontSee(__('vendor.inbox.confirmed_badge'))
+        ->assertDontSee($request->request_code)
+        ->call('selectTab', 'replied')
         ->assertSeeInOrder([__('vendor.inbox.responded_section'), $request->request_code]);
 });
 
@@ -138,7 +147,7 @@ it('says nothing is waiting when the inbox is empty', function () {
         ->assertSee(__('vendor.inbox.subline_none'));
 });
 
-it('links each unanswered inquiry to "Create quote" and each answered one to "View reply" with a Replied badge', function () {
+it('shows unanswered inquiries with "Create quote" under Awaiting reply, and answered ones with "View reply" under Replied', function () {
     $vendorUser = User::factory()->vendor()->create();
     $vendorProfile = VendorProfile::factory()->for($vendorUser)->create();
 
@@ -151,13 +160,17 @@ it('links each unanswered inquiry to "Create quote" and each answered one to "Vi
 
     Livewire::actingAs($vendorUser)
         ->test(Inbox::class)
+        ->assertSet('tab', 'awaiting')
         ->assertSeeHtml('href="'.route('vendor.inbox.show', $pending).'"')
-        ->assertSeeHtml('href="'.route('vendor.inbox.show', $answered).'"')
+        ->assertDontSeeHtml('href="'.route('vendor.inbox.show', $answered).'"')
         ->assertSee('PENDING-VIN-1')
-        ->assertSeeInOrder([
-            __('vendor.inbox.pending_section'), $pending->request_code, __('vendor.inbox.create_quote_link'),
-            __('vendor.inbox.responded_section'), $answered->request_code, __('vendor.inbox.replied_badge'), __('vendor.inbox.view_reply_link'),
-        ]);
+        ->assertSeeInOrder([$pending->request_code, __('vendor.inbox.create_quote_link')])
+        ->assertDontSee(__('vendor.inbox.view_reply_link'))
+        ->call('selectTab', 'replied')
+        ->assertSeeHtml('href="'.route('vendor.inbox.show', $answered).'"')
+        ->assertDontSeeHtml('href="'.route('vendor.inbox.show', $pending).'"')
+        ->assertSeeInOrder([$answered->request_code, __('vendor.inbox.view_reply_link')])
+        ->assertDontSee(__('vendor.inbox.create_quote_link'));
 });
 
 it('shows the isolation footnote', function () {
@@ -183,4 +196,56 @@ it('labels the vendor portal with the green "Supplier portal" chip, and only the
     $this->actingAs($buyer)->get(route('buyer.requests.index'))
         ->assertOk()
         ->assertDontSee(__('app.role_chip.vendor'));
+});
+
+it('ignores an unknown tab and falls back to Awaiting reply', function () {
+    $vendorUser = User::factory()->vendor()->create();
+    VendorProfile::factory()->for($vendorUser)->create();
+
+    Livewire::actingAs($vendorUser)
+        ->test(Inbox::class)
+        ->call('selectTab', 'expired')
+        ->assertSet('tab', 'awaiting')
+        ->set('tab', 'bogus')
+        ->assertSee(__('vendor.inbox.pending_empty'));
+});
+
+it('shows the confirmed vendor a compact row with their own pay -- no address or next steps in the list, nothing about the buyer', function () {
+    [$request, $confirmedUser] = confirmedOrderWithTwoVendors();
+    $myCost = VendorResponse::query()->where('part_request_id', $request->id)
+        ->where('vendor_id', $confirmedUser->vendorProfile->id)->value('cost_price');
+
+    $component = Livewire::actingAs($confirmedUser)->test(Inbox::class)
+        ->assertSeeInOrder([
+            __('vendor.inbox.confirmed_section'),
+            __('vendor.inbox.confirmed_badge'),
+            $request->request_code,
+            __('vendor.inbox.paid_amount', ['amount' => number_format($myCost)]),
+            __('vendor.inbox.view_order_link'),
+        ])
+        // Where to deliver and the steps are on the request page, not here.
+        ->assertDontSee('Chiba yard')
+        ->assertDontSee('1-2-3 Chuo')
+        ->assertDontSee(__('vendor.request_response.copy_address'))
+        ->assertDontSee(__('vendor.request_response.next_step_reference', ['request_code' => $request->request_code]));
+
+    expect($component->html())->not->toContain('Secret Buyer Co')
+        ->and($component->html())->not->toContain('Buyer Recipient Person')
+        ->and($component->html())->not->toContain('42 Buyer Street')
+        ->and(json_encode($component->snapshot))->not->toContain('Secret Buyer Co');
+});
+
+it('never shows another invited vendor the confirmed order\'s pay', function () {
+    [$request, $confirmedUser, $otherUser] = confirmedOrderWithTwoVendors();
+    $winnerCost = VendorResponse::query()->where('part_request_id', $request->id)
+        ->where('vendor_id', $confirmedUser->vendorProfile->id)->value('cost_price');
+
+    $component = Livewire::actingAs($otherUser)->test(Inbox::class);
+
+    foreach (['awaiting', 'replied'] as $tab) {
+        $component->call('selectTab', $tab)
+            ->assertDontSee(__('vendor.inbox.confirmed_section'))
+            ->assertDontSee(number_format($winnerCost))
+            ->assertDontSee('Chiba yard');
+    }
 });

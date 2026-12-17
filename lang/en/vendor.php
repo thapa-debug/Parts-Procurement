@@ -11,13 +11,15 @@ return [
         'subline_pending' => '{1} 1 inquiry waiting for a quote|[2,*] :count inquiries waiting for a quote',
         'subline_none' => 'Nothing is waiting on you right now.',
 
-        'pending_section' => 'Not answered',
+        'inquiries_heading' => 'Inquiries (quote requests)',
+
+        'pending_section' => 'Awaiting reply',
         'pending_empty' => 'Nothing waiting on you right now.',
 
-        'responded_section' => 'Answered',
+        'responded_section' => 'Replied',
         'responded_empty' => "You haven't responded to anything yet.",
 
-        'confirmed_section' => 'Confirmed orders',
+        'confirmed_section' => 'Ready to ship',
         'confirmed_help' => 'Your quote was selected for these. Please deliver the part and send us your invoice.',
         'confirmed_badge' => 'Order confirmed',
         'confirmed_hint' => 'Deliver the part, then send your invoice.',
@@ -31,7 +33,7 @@ return [
         'create_quote_link' => 'Create quote',
         'view_reply_link' => 'View reply',
         'view_order_link' => 'View order',
-        'replied_badge' => 'Replied',
+        'paid_amount' => "You'll be paid ¥:amount (excl. tax)",
 
         'isolation_note' => 'End-customer details are never shown. Please direct questions to your Heiwa Parts contact.',
 
@@ -77,15 +79,17 @@ return [
         'lead_time_label' => 'Lead time to ship',
 
         'weight_dimensions_section' => 'Packed weight & size',
-        'weight_dimensions_help' => "Used to calculate shipping cost later. Please measure the part as you'd ship it, while you still have it in hand.",
+        'weight_dimensions_help' => 'Measure the part as packed -- used to work out shipping.',
         'weight_label' => 'Packed weight',
         'weight_placeholder' => 'e.g. 3.5',
         'weight_unit' => 'kg',
         'dimensions_label' => 'Packed size (L × W × H)',
         'dimensions_unit' => 'cm',
-        'length_placeholder' => 'e.g. 40',
-        'width_placeholder' => 'e.g. 25',
-        'height_placeholder' => 'e.g. 15',
+        // Short placeholders for the L × W × H inputs; the *_caption full
+        // names are their aria-labels.
+        'length_placeholder' => 'L',
+        'width_placeholder' => 'W',
+        'height_placeholder' => 'H',
         'length_caption' => 'Length',
         'width_caption' => 'Width',
         'height_caption' => 'Height',
@@ -121,6 +125,8 @@ return [
         'confirmed_heading' => 'Your quote was selected -- this order is confirmed',
         'confirmed_help' => 'Please arrange delivery of the part as below.',
         'delivery_section' => 'Deliver to',
+        'copy_address' => 'Copy address',
+        'copied' => 'Copied',
         'next_steps_heading' => 'Next steps',
         // Keyed by App\Enums\DeliveryMethod -- the vendor's own fixed method.
         'next_step_deliver' => [
