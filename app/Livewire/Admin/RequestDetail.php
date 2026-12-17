@@ -8,12 +8,14 @@ use App\Actions\MarkPurchasedFromUrlAction;
 use App\Actions\MarkReceivedAtWarehouseAction;
 use App\Actions\PresentQuoteAction;
 use App\Actions\SetUrlPriceAction;
+use App\Actions\ShipToBuyerAction;
 use App\Enums\PaymentStatus;
 use App\Enums\RequestStatus;
 use App\Enums\VendorStatus;
 use App\Exceptions\PaymentNotConfirmedException;
 use App\Exceptions\RequestCannotBeBroadcastException;
 use App\Exceptions\ShippingBracketNotConfiguredException;
+use App\Exceptions\ShipToBuyerNotAllowedException;
 use App\Exceptions\UrlSourcingNotAllowedException;
 use App\Exceptions\WarehouseReceiptNotAllowedException;
 use App\Models\CompanyAddress;
@@ -117,6 +119,19 @@ class RequestDetail extends Component
      */
     public string $urlPurchaseReference = '';
 
+    /**
+     * The "Ship to buyer" form (Leg 2, fulfillment_shipment_spec.md §7).
+     * buyerCarrier is a config('carriers.international') key, pre-selected
+     * from the shipping method the buyer paid for (see
+     * presetBuyerCarrier()); buyerCarrierOther is the typed name when the
+     * key is 'other'.
+     */
+    public string $buyerCarrier = '';
+
+    public string $buyerCarrierOther = '';
+
+    public string $buyerTracking = '';
+
     public function mount(PartRequest $partRequest): void
     {
         // 'viewBoard', not 'view' -- 'view' also permits a buyer to see
@@ -128,6 +143,18 @@ class RequestDetail extends Component
 
         $this->partRequest = $partRequest->load('maker');
         $this->selectedVendorIds = $this->activeVendors()->pluck('id')->all();
+        $this->presetBuyerCarrier();
+    }
+
+    /**
+     * A suggestion only: DHL Express for a DHL order, EMS for Regular. A
+     * free order has no paid method, so nothing is pre-selected.
+     */
+    protected function presetBuyerCarrier(): void
+    {
+        if ($this->partRequest->status === RequestStatus::AtWarehouse && $this->buyerCarrier === '') {
+            $this->buyerCarrier = $this->partRequest->shipping_method?->defaultCarrier() ?? '';
+        }
     }
 
     public function selectAllVendors(): void
@@ -344,7 +371,44 @@ class RequestDetail extends Component
             return;
         }
 
+        $this->presetBuyerCarrier();
         $this->dispatch('toast', message: __('admin.request_detail.warehouse_received_toast'), type: 'success');
+    }
+
+    /**
+     * Leg 2: ships the part to the buyer and notifies them. The view only
+     * offers it at at_warehouse; ShipToBuyerAction is the real guard, so a
+     * stale page or a second click is refused there and shown as an error
+     * toast.
+     */
+    public function shipToBuyer(ShipToBuyerAction $action): void
+    {
+        $this->authorize('shipToBuyer', $this->partRequest);
+
+        $validated = $this->validate([
+            'buyerCarrier' => ['required', Rule::in(config('carriers.international'))],
+            'buyerCarrierOther' => [Rule::requiredIf($this->buyerCarrier === 'other'), 'nullable', 'string', 'max:100'],
+            'buyerTracking' => ['required', 'string', 'max:100'],
+        ], [], [
+            'buyerCarrier' => __('admin.request_detail.ship_to_buyer_carrier_label'),
+            'buyerCarrierOther' => __('admin.request_detail.ship_to_buyer_carrier_other_label'),
+            'buyerTracking' => __('admin.request_detail.ship_to_buyer_tracking_label'),
+        ]);
+
+        $carrier = $validated['buyerCarrier'] === 'other' ? $validated['buyerCarrierOther'] : $validated['buyerCarrier'];
+
+        try {
+            $this->partRequest = $action->execute($this->partRequest, $carrier, $validated['buyerTracking']);
+        } catch (ShipToBuyerNotAllowedException $e) {
+            report($e);
+            $this->partRequest->refresh();
+            $this->dispatch('toast', message: __('admin.request_detail.ship_to_buyer_error'), type: 'error');
+
+            return;
+        }
+
+        $this->reset('buyerCarrier', 'buyerCarrierOther', 'buyerTracking');
+        $this->dispatch('toast', message: __('admin.request_detail.shipped_to_buyer_toast'), type: 'success');
     }
 
     /**
@@ -521,6 +585,10 @@ class RequestDetail extends Component
             // Leg 1 receipt (Stage 3): offered while the part is on its way
             // to us; the record panel stays afterwards for reference.
             'awaitingWarehouseReceipt' => MarkReceivedAtWarehouseAction::canReceive($this->partRequest),
+            // Leg 2 (Stage 4): the "Ship to buyer" form while it sits at the
+            // warehouse; afterwards the same panel is the shipment record.
+            'awaitingShipToBuyer' => $this->partRequest->status === RequestStatus::AtWarehouse,
+            'internationalCarriers' => config('carriers.international'),
             'canSourceFromUrl' => $canSourceFromUrl,
             'urlPricePreview' => $canSourceFromUrl ? $this->urlPricePreview() : null,
             'paymentGateOpen' => $this->partRequest->paymentGateOpen(),

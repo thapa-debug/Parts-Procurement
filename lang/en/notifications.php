@@ -37,6 +37,8 @@ return [
         // Admin-only: Leg 1 done -- the vendor sent the part to Heiwa.
         'vendor_shipped' => 'Part shipped to you — :request_code (:carrier · :tracking).',
         'vendor_handed_over' => ':vendor_company_name handed over the part for :request_code in person.',
+        // Buyer-facing: Leg 2 -- Heiwa's shipment to them only.
+        'order_shipped' => 'Your order :request_code has shipped -- :carrier · :tracking.',
     ],
 
     // Count-aware bell lines, used instead of the matching `types` line when
@@ -71,6 +73,18 @@ return [
         'shipping' => 'Shipping',
         'shipping_with_method' => 'Shipping (:method)',
         'total' => 'Total paid',
+    ],
+
+    // Details table of the buyer order-shipped email
+    // (resources/views/mail/buyer/order-shipped.blade.php). Buyer-safe only:
+    // the part, their own shipping method and Heiwa's shipment to them.
+    'shipment_table' => [
+        'item' => 'Item',
+        'detail' => 'Detail',
+        'part' => 'Part',
+        'method' => 'Shipping method',
+        'carrier' => 'Carrier',
+        'tracking' => 'Tracking number',
     ],
 
     // Last line of the admin vendor-shipped email: whether the vendor
@@ -118,6 +132,14 @@ return [
             'closing' => 'This is an automated notification and replies are not monitored. If you have any questions, please contact us via the portal.',
         ],
 
+        'order_shipped' => [
+            'title' => 'Your order has shipped — :request_code',
+            'subject' => 'Your order :request_code has shipped',
+            'intro' => 'Good news -- :part_name (:request_code) is on its way to you.',
+            'status' => 'Shipped',
+            'tracking_note' => 'Use the tracking number on the carrier\'s website to follow your delivery.',
+            'action' => 'View order',
+        ],
         'vendor_shipped' => [
             'title' => 'Part shipped to you — :request_code',
             'subject' => 'Part shipped to you — :request_code (:carrier · :tracking)',

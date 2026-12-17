@@ -318,6 +318,108 @@
         </div>
     @endif
 
+    {{-- Leg 2 (fulfillment_shipment_spec.md §5/§7): the "Ship to buyer"
+    form while the part is at the warehouse, then the same panel as the
+    shipment record. The carrier is pre-selected from the method the buyer
+    paid for (DHL -> DHL Express, Regular -> EMS); the admin can change it. --}}
+    @if ($awaitingShipToBuyer || $partRequest->shipped_to_buyer_at)
+        @php
+            $shipControlClass = fn (string $name) => 'h-10 w-full rounded-field border bg-surface px-3 text-sm text-ink outline-none focus:border-2 focus:border-brand focus:shadow-[0_0_0_3px_rgba(41,84,166,0.14)] '
+                .($errors->has($name) ? 'border-danger' : 'border-line-input');
+        @endphp
+        <div @class([
+            'mt-5 rounded-card border bg-surface p-6',
+            'border-brand/40' => $awaitingShipToBuyer,
+            'border-line' => ! $awaitingShipToBuyer,
+        ])>
+            <h2 class="text-base font-[650] text-ink">
+                {{ __($awaitingShipToBuyer ? 'admin.request_detail.ship_to_buyer_section' : 'admin.request_detail.shipped_to_buyer_section') }}
+            </h2>
+
+            {{-- What the buyer paid for, for reference. --}}
+            <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+                <div>
+                    <dt class="text-ink-muted">{{ __('admin.request_detail.ship_to_buyer_paid_method_label') }}</dt>
+                    <dd class="mt-0.5 font-medium text-ink">
+                        @if ($partRequest->is_free)
+                            {{ __('admin.request_detail.ship_to_buyer_free_order') }}
+                        @elseif ($partRequest->shipping_method)
+                            {{ __('enums.shipping_method.'.$partRequest->shipping_method->value) }}
+                            @if ($partRequest->shipping_fee !== null)
+                                <span class="text-ink-muted">· ¥{{ number_format($partRequest->shipping_fee) }}</span>
+                            @endif
+                        @else
+                            {{ __('admin.request_detail.not_provided') }}
+                        @endif
+                    </dd>
+                </div>
+                @if ($partRequest->shipped_to_buyer_at)
+                    <div>
+                        <dt class="text-ink-muted">{{ __('admin.request_detail.ship_to_buyer_carrier_label') }}</dt>
+                        <dd class="mt-0.5 font-medium text-ink">{{ \App\Support\Carrier::label($partRequest->buyer_carrier) }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-ink-muted">{{ __('admin.request_detail.ship_to_buyer_tracking_label') }}</dt>
+                        <dd class="mt-0.5 font-mono font-medium break-all text-ink">{{ $partRequest->buyer_tracking }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-ink-muted">{{ __('admin.request_detail.shipped_to_buyer_at_label') }}</dt>
+                        <dd class="mt-0.5 font-medium text-ink">{{ $partRequest->shipped_to_buyer_at->format('Y-m-d H:i') }}</dd>
+                    </div>
+                @endif
+            </dl>
+
+            @if ($awaitingShipToBuyer)
+                <p class="mt-4 text-xs text-ink-muted">{{ __('admin.request_detail.ship_to_buyer_help') }}</p>
+
+                <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="buyerCarrier" class="block text-[13px] font-semibold text-ink">{{ __('admin.request_detail.ship_to_buyer_carrier_label') }} <x-required-mark /></label>
+                        <select id="buyerCarrier" wire:model.live="buyerCarrier" class="mt-1.5 {{ $shipControlClass('buyerCarrier') }}">
+                            <option value="">{{ __('admin.request_detail.ship_to_buyer_carrier_placeholder') }}</option>
+                            @foreach ($internationalCarriers as $carrierKey)
+                                <option value="{{ $carrierKey }}">{{ __('carriers.'.$carrierKey) }}</option>
+                            @endforeach
+                        </select>
+                        @error('buyerCarrier')
+                            <p class="mt-1.5 text-sm text-danger">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label for="buyerTracking" class="block text-[13px] font-semibold text-ink">{{ __('admin.request_detail.ship_to_buyer_tracking_label') }} <x-required-mark /></label>
+                        <input id="buyerTracking" type="text" wire:model="buyerTracking" autocomplete="off" class="mt-1.5 font-mono {{ $shipControlClass('buyerTracking') }}">
+                        @error('buyerTracking')
+                            <p class="mt-1.5 text-sm text-danger">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    @if ($buyerCarrier === 'other')
+                        <div>
+                            <label for="buyerCarrierOther" class="block text-[13px] font-semibold text-ink">{{ __('admin.request_detail.ship_to_buyer_carrier_other_label') }} <x-required-mark /></label>
+                            <input id="buyerCarrierOther" type="text" wire:model="buyerCarrierOther" class="mt-1.5 {{ $shipControlClass('buyerCarrierOther') }}">
+                            @error('buyerCarrierOther')
+                                <p class="mt-1.5 text-sm text-danger">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+                </div>
+
+                <div class="mt-5">
+                    {{-- Irreversible, and emails the buyer (§3.3): locks with a
+                    spinner while it runs. --}}
+                    <x-ui.button
+                        size="lg"
+                        wire:click="shipToBuyer"
+                        wire:confirm="{{ __('admin.request_detail.ship_to_buyer_confirm') }}"
+                        busy-target="shipToBuyer"
+                        :busy-label="__('admin.request_detail.ship_to_buyer_busy')"
+                    >
+                        {{ __('admin.request_detail.ship_to_buyer_button') }}
+                    </x-ui.button>
+                </div>
+            @endif
+        </div>
+    @endif
+
     {{-- receiving_label is only ever set by ConfirmOrderToVendorAction --
     always read the snapshot, never the live CompanyAddress. --}}
     @if ($partRequest->receiving_label)

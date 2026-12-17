@@ -499,6 +499,23 @@ return [
         'vendor_invoice_label' => 'Vendor invoice',
         'vendor_invoice_download' => 'Download invoice',
         'vendor_invoice_none' => 'Not attached',
+
+        // Leg 2: shipping the part on to the buyer (Phase 5 Stage 4).
+        'ship_to_buyer_section' => 'Ship to buyer',
+        'ship_to_buyer_help' => 'The carrier is suggested from the shipping method the buyer paid for -- change it if you are sending it another way. The buyer is emailed the carrier and tracking number.',
+        'ship_to_buyer_paid_method_label' => 'Buyer paid for',
+        'ship_to_buyer_free_order' => 'Free order -- no shipping charged',
+        'ship_to_buyer_carrier_label' => 'Carrier',
+        'ship_to_buyer_carrier_placeholder' => 'Choose a carrier',
+        'ship_to_buyer_carrier_other_label' => 'Carrier name',
+        'ship_to_buyer_tracking_label' => 'Tracking number',
+        'ship_to_buyer_button' => 'Ship to buyer',
+        'ship_to_buyer_busy' => 'Saving...',
+        'ship_to_buyer_confirm' => 'Mark this order shipped and email the buyer the tracking number? This can\'t be undone.',
+        'shipped_to_buyer_toast' => 'Shipped -- the buyer has been sent the tracking number.',
+        'ship_to_buyer_error' => 'This request can\'t be shipped from its current status. The page has been refreshed.',
+        'shipped_to_buyer_section' => 'Shipped to buyer',
+        'shipped_to_buyer_at_label' => 'Shipped',
         'url_purchased_reference_label' => 'Purchase reference',
 
         'broadcast_section' => 'Send to vendors (打診)',

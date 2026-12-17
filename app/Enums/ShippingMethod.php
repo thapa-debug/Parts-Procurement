@@ -13,4 +13,17 @@ enum ShippingMethod: string
 {
     case Standard = 'standard';
     case Dhl = 'dhl';
+
+    /**
+     * The international carrier (a config('carriers.international') key)
+     * the admin's "Ship to buyer" form pre-selects for this paid method --
+     * a suggestion only; the admin can pick another.
+     */
+    public function defaultCarrier(): string
+    {
+        return match ($this) {
+            self::Dhl => 'dhl_express',
+            self::Standard => 'ems',
+        };
+    }
 }

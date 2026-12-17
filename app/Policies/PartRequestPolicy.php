@@ -243,6 +243,16 @@ class PartRequestPolicy
     }
 
     /**
+     * Shipping the part on to the buyer (ShipToBuyerAction) -- operational
+     * admin work, the same owner/staff slot as markReceivedAtWarehouse().
+     * The at_warehouse status rule is the action's own.
+     */
+    public function shipToBuyer(User $user, PartRequest $partRequest): bool
+    {
+        return $user->isAdmin();
+    }
+
+    /**
      * The vendor's uploaded invoice (vendor_invoice_path): the admin and
      * the vendor who uploaded it -- never the buyer, never another vendor
      * (fulfillment_shipment_spec.md §6).
