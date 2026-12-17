@@ -197,6 +197,15 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        // Buyer new-request form (SubmitPartRequestRequest).
+        'maker_id' => 'maker',
+        'car_model' => 'model',
+        'vin' => 'VIN',
+        'part_name' => 'part name',
+        'oem_part_number' => 'OEM number',
+        'reference_url' => 'reference URL',
+        'memo' => 'notes',
+    ],
 
 ];

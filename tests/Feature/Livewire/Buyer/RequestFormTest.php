@@ -291,3 +291,18 @@ it('shows a success card with the new request code after submitting', function (
         ->assertSee(__('buyer.request_form.submitted_heading'))
         ->assertSee(PartRequest::firstOrFail()->request_code);
 });
+
+it('words validation errors with friendly field names, never the raw input names', function () {
+    Livewire::actingAs(actingBuyer())
+        ->test(RequestForm::class)
+        ->set('reference_url', 'not a url')
+        ->call('submit')
+        ->assertSee('The maker field is required.')
+        ->assertSee('The model field is required.')
+        ->assertSee('The VIN field is required.')
+        ->assertSee('The part name field is required.')
+        ->assertSee('The reference URL field must be a valid URL.')
+        ->assertDontSee('maker id')
+        ->assertDontSee('The vin field')
+        ->assertDontSee('reference url');
+});

@@ -3,7 +3,7 @@
 return [
 
     'request_form' => [
-        'title' => 'New Part Request',
+        'title' => 'Request a part',
         'heading' => 'Request a part',
         'subheading' => 'Tell us what you need and our team will reach out to vendors on your behalf.',
         'back_link' => 'My requests',
