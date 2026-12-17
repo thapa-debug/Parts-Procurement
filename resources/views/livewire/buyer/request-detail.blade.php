@@ -72,10 +72,7 @@
     alike, so this guard is really just hasBeenPaid() with a defensive
     null-check against a request paid for before that column existed. --}}
     @if ($partRequest->hasBeenPaid() && $partRequest->shipping_method)
-        <x-paid-status-banner
-            :heading="$partRequest->is_free ? __('buyer.request_detail.paid_banner_heading_free') : __('buyer.request_detail.paid_banner_heading')"
-            :body="$partRequest->is_free ? __('buyer.request_detail.paid_banner_body_free') : __('buyer.request_detail.paid_banner_body')"
-        />
+        <x-paid-status-banner :heading="$statusBanner['heading']" :body="$statusBanner['body']" />
 
         <x-ui.card class="mt-6 border-t-4 border-t-success">
             <h2 class="text-[15px] font-semibold text-ink">

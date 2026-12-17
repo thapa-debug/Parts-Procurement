@@ -199,8 +199,8 @@ it('shows a prominent payment-confirmed banner and a payment summary once paid',
 
     Livewire::actingAs($owner)
         ->test(RequestDetail::class, ['partRequest' => $request])
-        ->assertSee(__('buyer.request_detail.paid_banner_heading'))
-        ->assertSee(__('buyer.request_detail.paid_banner_body'))
+        ->assertSee(__('buyer.request_detail.banner_preparing_heading'))
+        ->assertSee(__('buyer.request_detail.banner_preparing_body'))
         ->assertSee('54,000')
         ->assertSee('8,000')
         ->assertSee('62,000') // total paid
@@ -318,7 +318,7 @@ it('does not show the payment banner or summary before the request has been paid
 
     Livewire::actingAs($owner)
         ->test(RequestDetail::class, ['partRequest' => $request])
-        ->assertDontSee(__('buyer.request_detail.paid_banner_heading'))
+        ->assertDontSee(__('buyer.request_detail.banner_preparing_heading'))
         ->assertDontSee(__('buyer.request_detail.payment_summary_section'));
 });
 
@@ -428,7 +428,7 @@ it('tells the buyer the payment is awaiting confirmation, never that it is paid,
         ->assertSee(__('statuses.buyer.awaiting_payment'))
         ->assertSee(__('buyer.request_detail.awaiting_payment_heading'))
         ->assertSee(__('buyer.request_detail.awaiting_payment_body'))
-        ->assertDontSee(__('buyer.request_detail.paid_banner_heading'))
+        ->assertDontSee(__('buyer.request_detail.banner_preparing_heading'))
         ->assertDontSee(__('buyer.request_detail.payment_summary_section'))
         ->assertDontSee(__('buyer.request_detail.checkout_button'));
 });
@@ -604,7 +604,7 @@ it('takes the buyer from "Complete payment" to the resume card form on the SAME 
 
     Livewire::actingAs($owner)
         ->test(RequestDetail::class, ['partRequest' => $request->fresh()])
-        ->assertSee(__('buyer.request_detail.paid_banner_heading'))
+        ->assertSee(__('buyer.request_detail.banner_preparing_heading'))
         ->assertDontSee(__('buyer.request_detail.resume_payment_button'));
 });
 
@@ -629,7 +629,7 @@ it('NEVER shows "Complete payment" once the buyer has paid -- even before the we
 
     Livewire::actingAs($owner)
         ->test(RequestDetail::class, ['partRequest' => $request])
-        ->assertSee(__('buyer.request_detail.paid_banner_heading'))
+        ->assertSee(__('buyer.request_detail.banner_preparing_heading'))
         ->assertDontSee(__('buyer.request_detail.resume_payment_button'))
         ->assertDontSee(__('buyer.request_detail.resume_payment_body'))
         ->assertDontSee(__('buyer.request_detail.awaiting_payment_heading'));
@@ -655,7 +655,7 @@ it('shows "Payment received -- confirming" (not "Complete payment") while Stripe
     // The poll asks again once Stripe has finished.
     $stripeSays = 'succeeded';
     $component->call('refreshPaymentStatus')
-        ->assertSee(__('buyer.request_detail.paid_banner_heading'))
+        ->assertSee(__('buyer.request_detail.banner_preparing_heading'))
         ->assertDontSee(__('buyer.request_detail.payment_confirming_heading'));
 
     expect($request->fresh()->status)->toBe(RequestStatus::Paid);
@@ -680,7 +680,7 @@ it('does not ask Stripe at all for a request that is already paid', function () 
 
     Livewire::actingAs($owner)
         ->test(RequestDetail::class, ['partRequest' => $request->fresh()])
-        ->assertSee(__('buyer.request_detail.paid_banner_heading'))
+        ->assertSee(__('buyer.request_detail.banner_preparing_heading'))
         ->assertDontSee(__('buyer.request_detail.resume_payment_button'));
 
     expect($stripe->calls)->toBe([]);

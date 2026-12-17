@@ -15,6 +15,7 @@ use App\Models\PartRequest;
 use App\Models\PresentedQuote;
 use App\Models\VendorResponse;
 use App\Payments\PaymentGateway;
+use App\Support\Carrier;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
@@ -128,6 +129,34 @@ class RequestDetail extends Component
         $this->dispatch('toast', message: __('buyer.request_detail.delivery_confirmed_toast'), type: 'success');
     }
 
+    /**
+     * The paid-status banner's wording for the order's current stage --
+     * "being prepared" until Heiwa ships it, then "On its way" with the
+     * buyer's own carrier + tracking, then "Delivered". Only ever reads
+     * the buyer's own Leg 2 columns (never the vendor's leg).
+     *
+     * @return array{heading: string, body: string}
+     */
+    private function statusBanner(PartRequest $partRequest): array
+    {
+        return match ($partRequest->status) {
+            RequestStatus::Shipped => [
+                'heading' => trim(__('buyer.request_detail.banner_shipped_heading', [
+                    'carrier' => (string) Carrier::label($partRequest->buyer_carrier),
+                    'tracking' => (string) $partRequest->buyer_tracking,
+                ])),
+                'body' => __('buyer.request_detail.banner_shipped_body'),
+            ],
+            RequestStatus::Received => [
+                'heading' => __('buyer.request_detail.banner_delivered_heading'),
+                'body' => __('buyer.request_detail.banner_delivered_body'),
+            ],
+            default => $partRequest->is_free
+                ? ['heading' => __('buyer.request_detail.banner_preparing_heading_free'), 'body' => __('buyer.request_detail.banner_preparing_body_free')]
+                : ['heading' => __('buyer.request_detail.banner_preparing_heading'), 'body' => __('buyer.request_detail.banner_preparing_body')],
+        };
+    }
+
     public function render(): View
     {
         // Fetched separately from the main query below, and never selected
@@ -178,6 +207,7 @@ class RequestDetail extends Component
             // "Paid" badge on the chosen quote: a genuinely confirmed
             // payment, never just the selection or a started checkout.
             'paymentConfirmed' => $paymentConfirmed,
+            'statusBanner' => $this->statusBanner($partRequest),
             // "Price excludes shipping -- shown before you pay": only true
             // while there's still something to pay for. Never on a free
             // order -- the request's own flag once selected, the presented

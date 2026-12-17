@@ -129,10 +129,16 @@ return [
         'resume_payment_button' => 'Complete payment',
         'payment_confirming_heading' => 'Payment received -- confirming...',
         'payment_confirming_body' => 'We\'ve received your payment and are waiting for final confirmation. This page updates automatically -- you don\'t need to pay again.',
-        'paid_banner_heading' => 'Payment confirmed',
-        'paid_banner_body' => 'Your order is being processed -- we\'ll notify you when it ships.',
-        'paid_banner_heading_free' => 'Free order confirmed',
-        'paid_banner_body_free' => 'No payment was required for this order -- it\'s being processed and we\'ll notify you when it ships.',
+        // Status banner: reflects the order's stage once paid. The detail
+        // (carrier link, dates, confirm-receipt) lives in the cards below.
+        'banner_preparing_heading' => 'Payment confirmed · your order is being prepared',
+        'banner_preparing_body' => 'We\'ll notify you when it ships.',
+        'banner_preparing_heading_free' => 'Free order confirmed · your order is being prepared',
+        'banner_preparing_body_free' => 'No payment was required for this order -- we\'ll notify you when it ships.',
+        'banner_shipped_heading' => 'On its way · :carrier :tracking',
+        'banner_shipped_body' => 'Please confirm receipt once it arrives.',
+        'banner_delivered_heading' => 'Delivered',
+        'banner_delivered_body' => 'Thank you -- this order is complete.',
 
         'payment_summary_section' => 'Payment summary',
 
