@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\PresentedQuote;
+use App\Models\VendorResponse;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -18,8 +19,12 @@ use Illuminate\Notifications\Notification;
  * already-marked-up buyer_price (CLAUDE.md §6.2) -- never the vendor's
  * identity, cost_price, or the underlying vendor_response/vendor_id, the
  * same allowlist discipline as Buyer\RequestDetail::presentedQuoteOptions().
- * Applies to both channels equally -- toMail() below carries exactly the
- * same allowlist as toArray().
+ * Applies to both channels equally. toMail() renders the shared buyer
+ * quote view (mail/buyer/quote-ready) with a details table of every option
+ * presented on the request so far -- one row per option, built from an
+ * explicit column allowlist (buyerSafeOptionRows()): the option number, the
+ * grade and the marked-up buyer_price. The view only ever receives those
+ * strings, never a model.
  *
  * Queuing: implements ShouldQueue so the (slow, external) mail send never
  * blocks the request, but viaConnections() forces the database channel
@@ -71,13 +76,57 @@ class QuotePresentedNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $requestCode = $this->presentedQuote->partRequest->request_code;
-        $buyerPrice = number_format($this->presentedQuote->buyer_price);
+        $rows = $this->buyerSafeOptionRows();
 
         return (new MailMessage)
             ->subject(__('notifications.mail.quote_presented.subject', ['request_code' => $requestCode]))
             ->greeting(__('notifications.mail.quote_presented.title', ['request_code' => $requestCode]))
-            ->line(__('notifications.mail.quote_presented.line', ['request_code' => $requestCode, 'buyer_price' => $buyerPrice]))
             ->action(__('notifications.mail.quote_presented.action'), route('buyer.requests.show', $this->presentedQuote->part_request_id))
-            ->line(__('notifications.mail.no_reply_notice'));
+            ->markdown('mail.buyer.quote-ready', [
+                'intro' => __('notifications.mail.quote_presented.intro', ['request_code' => $requestCode]),
+                'status' => trans_choice('notifications.mail.quote_presented.status', count($rows), ['count' => count($rows)]),
+                'columns' => [__('notifications.quote_table.option'), __('notifications.quote_table.grade'), __('notifications.quote_table.price')],
+                'alignments' => ['left', 'left', 'right'],
+                'rows' => $rows,
+                'notes' => [],
+                'closingLines' => [],
+            ]);
+    }
+
+    /**
+     * One row per option presented on this request, numbered in presentation
+     * order like the buyer's request page. Explicit column allowlist (the same
+     * one as Buyer\RequestDetail::presentedQuoteOptions()): buyer_price/is_free
+     * from presented_quotes, quality_rank alone from vendor_responses -- never
+     * cost_price, vendor_id or anything about the vendor.
+     *
+     * Rendered when the (queued) mail is sent, so a batch present lists every
+     * option of the batch; presenting is final (CLAUDE.md §6.5), so a listed
+     * option can't vanish before the buyer reads it.
+     *
+     * @return list<list<string>>
+     */
+    private function buyerSafeOptionRows(): array
+    {
+        $presentedQuotes = PresentedQuote::query()
+            ->where('part_request_id', $this->presentedQuote->part_request_id)
+            ->orderBy('id')
+            ->get(['id', 'vendor_response_id', 'buyer_price', 'is_free']);
+
+        $ranks = VendorResponse::query()
+            ->whereIn('id', $presentedQuotes->pluck('vendor_response_id'))
+            ->pluck('quality_rank', 'id');
+
+        return $presentedQuotes->values()
+            ->map(fn (PresentedQuote $quote, int $index): array => [
+                __('notifications.quote_table.option_number', ['number' => $index + 1]),
+                $ranks[$quote->vendor_response_id] !== null
+                    ? strtoupper($ranks[$quote->vendor_response_id]->value)
+                    : __('notifications.quote_table.no_grade'),
+                $quote->is_free
+                    ? __('notifications.quote_table.free')
+                    : '¥'.number_format($quote->buyer_price),
+            ])
+            ->all();
     }
 }

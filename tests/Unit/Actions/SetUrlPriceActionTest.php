@@ -215,7 +215,7 @@ it('notifies the buyer with the marked-up price only -- never the URL cost or ma
 
     Notification::assertSentTo($buyerUser, UrlQuotePricedNotification::class, function (UrlQuotePricedNotification $notification) use ($buyerUser) {
         $payload = json_encode($notification->toArray($buyerUser));
-        $mail = json_encode($notification->toMail($buyerUser)->toArray());
+        $mail = (string) $notification->toMail($buyerUser)->render();
 
         return str_contains($payload, '54000')
             && ! str_contains($payload.$mail, '45000')

@@ -5,11 +5,14 @@ use App\Enums\RequestStatus;
 use App\Models\BuyerProfile;
 use App\Models\PartRequest;
 use App\Models\Payment;
+use App\Models\PresentedQuote;
 use App\Models\User;
 use App\Notifications\PaymentConfirmedAdminNotification;
 use App\Notifications\PaymentConfirmedNotification;
+use App\Notifications\QuotePresentedNotification;
 use App\Notifications\UrlQuotePricedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Lang;
 
 uses(RefreshDatabase::class);
@@ -40,7 +43,7 @@ function paymentForVariant(array $requestAttributes): Payment
  * @param  array<string, mixed>  $mail
  * @param  array<string, mixed>  $data
  */
-function expectFullyTranslated(array $mail, array $data): void
+function expectFullyTranslated(array $mail, array $data, string $renderedBody = ''): void
 {
     expect(Lang::has('notifications.types.'.$data['type'], 'en'))->toBeTrue();
 
@@ -51,6 +54,7 @@ function expectFullyTranslated(array $mail, array $data): void
     $text = implode(' ', [
         $mail['subject'], ...$mail['introLines'], ...$mail['outroLines'], $mail['actionText'],
         __('notifications.types.'.$data['type'], $data),
+        $renderedBody,
     ]);
 
     expect($text)->not->toContain('notifications.')
@@ -74,17 +78,36 @@ it('renders every payment-confirmed variant with real text', function (string $n
     'admin, URL-sourced' => [PaymentConfirmedAdminNotification::class, 'admin', ['is_url_sourced' => true], 'payment_confirmed_admin_url'],
 ]);
 
+/**
+ * The visible text of a markdown-view email (the buyer quote emails keep
+ * their body in a view, not introLines/outroLines): rendered HTML minus the
+ * <style> block, tags stripped.
+ */
+function renderedMailText(MailMessage $mail): string
+{
+    $html = preg_replace('#<style.*?</style>#s', '', (string) $mail->render());
+
+    return html_entity_decode(strip_tags($html));
+}
+
 it('renders the URL quote-ready email with real text', function () {
     $request = PartRequest::factory()->for(BuyerProfile::factory(), 'buyer')->create([
         'status' => RequestStatus::Quoted, 'is_url_sourced' => true, 'buyer_price' => 54_000,
     ]);
     $notification = new UrlQuotePricedNotification($request);
+    $mail = $notification->toMail($request->buyer->user);
 
-    expectFullyTranslated(
-        $notification->toMail($request->buyer->user)->toArray(),
-        $notification->toArray($request->buyer->user),
-    );
+    expectFullyTranslated($mail->toArray(), $notification->toArray($request->buyer->user), renderedMailText($mail));
 });
+
+it('renders the presented-quote email with real text', function (int $optionCount) {
+    $request = PartRequest::factory()->for(BuyerProfile::factory(), 'buyer')->create(['status' => RequestStatus::Quoted]);
+    $quotes = PresentedQuote::factory()->count($optionCount)->create(['part_request_id' => $request->id]);
+    $notification = new QuotePresentedNotification($quotes->last());
+    $mail = $notification->toMail($request->buyer->user);
+
+    expectFullyTranslated($mail->toArray(), $notification->toArray($request->buyer->user), renderedMailText($mail));
+})->with(['one option' => 1, 'several options' => 3]);
 
 it('has a bell line for every email type and vice versa', function () {
     $types = array_keys(Lang::get('notifications.types', [], 'en'));

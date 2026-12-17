@@ -36,6 +36,20 @@ return [
         'payment_confirmed_admin_url' => ':buyer_company_name paid for request :request_code -- ready to purchase the part from the reference URL.',
     ],
 
+    // Column headings + cells of the details table in the buyer quote emails
+    // (resources/views/mail/buyer/quote-ready.blade.php). Buyer-safe only:
+    // the option number, the grade and the marked-up price -- never cost,
+    // margin or vendor.
+    'quote_table' => [
+        'option' => 'Option',
+        'option_number' => 'Option :number',
+        'grade' => 'Grade',
+        'part' => 'Part',
+        'price' => 'Price',
+        'free' => 'Free',
+        'no_grade' => '—',
+    ],
+
     // Phase 3 Slice 2: email copy for each Notification class's toMail().
     // One subject/line/action per event, in the same shape/order every
     // time -- deliberately no reply-to-email framing (no_reply_notice
@@ -84,8 +98,9 @@ return [
         'quote_presented' => [
             'title' => 'Quote ready — :request_code',
             'subject' => 'A new quote is ready for :request_code',
-            'line' => 'A new quote is now available for your request :request_code -- ¥:buyer_price.',
-            'action' => 'View your quote',
+            'intro' => 'Your request :request_code has been quoted. Compare the options below, then choose one to continue to checkout.',
+            'status' => '{1} Your quote is ready to review|[2,*] Your :count quote options are ready to review',
+            'action' => 'Review and pay',
         ],
 
         // Buyer-facing only: the single-price quote (UrlQuotePricedNotification)
@@ -95,7 +110,8 @@ return [
             'title' => 'Quote ready — :request_code',
             'subject' => 'Your part is ready to purchase (:request_code)',
             'intro' => 'Good news -- the part you requested, :part_name (request :request_code), has been priced and is ready for you to purchase.',
-            'price' => 'Part price: ¥:buyer_price (shipping is calculated separately and shown at checkout, before you pay).',
+            'status' => 'Your part is priced and ready to purchase',
+            'shipping_note' => 'Shipping is calculated separately and shown at checkout, before you pay.',
             'next_steps' => 'To go ahead, open your request, choose your shipping method and complete payment.',
             'after_payment' => 'As soon as your payment is confirmed, we will place the order for your part and ship it to you. We will let you know when it is on its way.',
             'action' => 'Review and pay',

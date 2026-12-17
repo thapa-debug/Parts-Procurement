@@ -28,17 +28,21 @@ it('emails the buyer the pay-then-ship wording, not the generic vendor-quote wor
     $request = pricedUrlRequestForNotification();
     $buyerUser = $request->buyer->user;
 
-    $mail = (new UrlQuotePricedNotification($request))->toMail($buyerUser)->toArray();
-    $body = implode(' ', [...$mail['introLines'], ...$mail['outroLines']]);
+    $mail = (new UrlQuotePricedNotification($request))->toMail($buyerUser);
+    $body = (string) $mail->render();
 
     $params = ['request_code' => $request->request_code, 'part_name' => 'Alternator', 'buyer_price' => '54,000'];
 
-    expect($mail['subject'])->toBe(__('notifications.mail.quote_ready.subject', $params))
-        ->and($mail['actionText'])->toBe(__('notifications.mail.quote_ready.action'))
-        ->and($body)->toContain(__('notifications.mail.quote_ready.intro', $params))
-        ->and($body)->toContain(__('notifications.mail.quote_ready.price', $params))
-        ->and($body)->toContain(__('notifications.mail.quote_ready.after_payment'))
-        ->and($body)->not->toContain(__('notifications.mail.quote_presented.line', $params));
+    expect($mail->subject)->toBe(__('notifications.mail.quote_ready.subject', $params))
+        ->and($mail->actionText)->toBe(__('notifications.mail.quote_ready.action'))
+        ->and($body)->toContain(e(__('notifications.mail.quote_ready.intro', $params)))
+        ->and($body)->toContain(e(__('notifications.mail.quote_ready.status')))
+        ->and($body)->toContain(e(__('notifications.mail.quote_ready.shipping_note')))
+        ->and($body)->toContain(e(__('notifications.mail.quote_ready.after_payment')))
+        ->and($body)->not->toContain(e(__('notifications.mail.quote_presented.intro', $params)));
+
+    // One details-table row: the part and its marked-up price.
+    expect($mail->viewData['rows'])->toBe([['Alternator', '¥54,000']]);
 });
 
 it('never reveals URL sourcing, the cost, or the margin to the buyer (§4)', function () {
@@ -46,17 +50,20 @@ it('never reveals URL sourcing, the cost, or the margin to the buyer (§4)', fun
     $buyerUser = $request->buyer->user;
     $notification = new UrlQuotePricedNotification($request);
 
-    $payload = json_encode($notification->toArray($buyerUser)).json_encode($notification->toMail($buyerUser)->toArray());
+    $payload = json_encode($notification->toArray($buyerUser)).(string) $notification->toMail($buyerUser)->render();
 
     expect($payload)->not->toContain('45000')
         ->and($payload)->not->toContain('45,000')
         ->and($payload)->not->toContain('example.com');
 
     // The buyer-facing wording itself (bell line, email, on-screen help).
+    // The strings the email body is built from (the view adds only shared
+    // chrome: button, sign-off, fallback link).
     $mail = $notification->toMail($buyerUser);
     $wording = strtolower(implode(' ', [
         __('notifications.types.quote_ready'),
-        $mail->subject, ...$mail->introLines, ...$mail->outroLines,
+        $mail->subject, $mail->viewData['intro'], $mail->viewData['status'],
+        ...$mail->viewData['columns'], ...$mail->viewData['notes'], ...$mail->viewData['closingLines'],
         __('buyer.request_detail.quote_single_help'),
     ]));
 

@@ -9,6 +9,7 @@ use App\Actions\SendPaymentConfirmedNotificationsAction;
 use App\Actions\SubmitPartRequestAction;
 use App\Actions\SubmitVendorResponseAction;
 use App\Enums\PartType;
+use App\Enums\QualityRank;
 use App\Enums\RequestStatus;
 use App\Models\BuyerProfile;
 use App\Models\Country;
@@ -147,22 +148,60 @@ it('tells only the buyer about a presented quote, never the vendor\'s identity o
             ->and($encodedData)->not->toContain('45000')
             ->and($encodedData)->not->toContain('45,000');
 
-        // Same isolation discipline applies to the mail channel: the
-        // rendered email must never carry vendor identity or cost either.
+        // Same isolation discipline applies to the mail channel: the fully
+        // rendered email (subject + every byte of HTML the buyer receives)
+        // must never carry vendor identity or cost either.
         $mail = $notification->toMail($buyer->user);
-        $encodedMail = json_encode([$mail->subject, $mail->introLines, $mail->outroLines, $mail->actionText, $mail->actionUrl]);
+        $rendered = $mail->subject.(string) $mail->render();
 
         expect($mail->actionUrl)->toBe(route('buyer.requests.show', $request))
-            ->and($encodedMail)->toContain('54,000')
-            ->and($encodedMail)->not->toContain('Secret Vendor Co')
-            ->and($encodedMail)->not->toContain('Secret Contact Person')
-            ->and($encodedMail)->not->toContain('45000')
-            ->and($encodedMail)->not->toContain('45,000');
+            ->and($rendered)->toContain('¥54,000')
+            ->and($rendered)->not->toContain('Secret Vendor Co')
+            ->and($rendered)->not->toContain('Secret Contact Person')
+            ->and($rendered)->not->toContain('45000')
+            ->and($rendered)->not->toContain('45,000');
 
         return true;
     });
 
     Notification::assertNotSentTo($vendor->user, QuotePresentedNotification::class);
+});
+
+it('lists every presented option in the buyer\'s quote email by grade and buyer price only -- never cost, margin or vendor', function () {
+    Notification::fake();
+
+    $buyer = BuyerProfile::factory()->create();
+    $request = PartRequest::factory()->for($buyer, 'buyer')->create(['status' => RequestStatus::VendorInquiry]);
+    $vendorA = VendorProfile::factory()->create(['company_name' => 'Secret Vendor A', 'contact_person' => 'Secret Person A']);
+    $vendorB = VendorProfile::factory()->create(['company_name' => 'Secret Vendor B', 'contact_person' => 'Secret Person B']);
+    $responseA = VendorResponse::factory()->create([
+        'part_request_id' => $request->id, 'vendor_id' => $vendorA->id, 'cost_price' => 45_000, 'quality_rank' => QualityRank::A,
+    ]);
+    $responseB = VendorResponse::factory()->create([
+        'part_request_id' => $request->id, 'vendor_id' => $vendorB->id, 'cost_price' => 50_000, 'quality_rank' => QualityRank::S,
+    ]);
+
+    app(PresentQuoteAction::class)->execute($request, $responseA); // margin 9,000 -> 54,000
+    app(PresentQuoteAction::class)->execute($request->fresh(), $responseB); // margin 10,000 -> 60,000
+
+    $mail = Notification::sent($buyer->user, QuotePresentedNotification::class)->last()->toMail($buyer->user);
+    $rendered = $mail->subject.(string) $mail->render();
+
+    expect($rendered)->toContain('Option 1')
+        ->and($rendered)->toContain('Option 2')
+        ->and($rendered)->toContain('¥54,000')
+        ->and($rendered)->toContain('¥60,000')
+        ->and($rendered)->toContain(e(trans_choice('notifications.mail.quote_presented.status', 2, ['count' => 2])));
+
+    // The grade column carries the rank letter only.
+    expect($mail->viewData['rows'])->toBe([
+        ['Option 1', 'A', '¥54,000'],
+        ['Option 2', 'S', '¥60,000'],
+    ]);
+
+    foreach (['Secret Vendor A', 'Secret Vendor B', 'Secret Person A', 'Secret Person B', '45,000', '45000', '50,000', '50000', '9,000', '10,000'] as $forbidden) {
+        expect($rendered)->not->toContain($forbidden);
+    }
 });
 
 it('tells every admin, and only admins, when a buyer selects a quote', function () {
