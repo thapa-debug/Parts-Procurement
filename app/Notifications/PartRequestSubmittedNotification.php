@@ -67,6 +67,7 @@ class PartRequestSubmittedNotification extends Notification implements ShouldQue
 
         return (new MailMessage)
             ->subject(__('notifications.mail.part_request_submitted.subject', ['part_name' => $partName]))
+            ->greeting(__('notifications.mail.part_request_submitted.title', ['request_code' => $this->partRequest->request_code]))
             ->line(__('notifications.mail.part_request_submitted.line', [
                 'buyer_company_name' => $buyerCompanyName,
                 'part_name' => $partName,

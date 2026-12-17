@@ -71,6 +71,7 @@ class QuoteSelectedNotification extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject(__('notifications.mail.quote_selected.subject', ['buyer_company_name' => $buyerCompanyName]))
+            ->greeting(__('notifications.mail.quote_selected.title', ['request_code' => $requestCode]))
             ->line(__('notifications.mail.quote_selected.line', [
                 'buyer_company_name' => $buyerCompanyName,
                 'request_code' => $requestCode,

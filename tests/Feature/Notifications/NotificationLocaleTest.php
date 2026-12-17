@@ -60,10 +60,12 @@ it('renders the vendor 打診 email in Japanese while the app locale stays Engli
         ->and($mail['subject'])->toContain('打診')
         ->and($mail['html'])->toContain(e(__('notifications.mail.request_broadcast.action', [], 'ja')))
         ->and($mail['html'])->toContain(e(__('notifications.mail.no_reply_notice', [], 'ja')))
-        ->and($mail['html'])->toContain(e(__('Hello!', [], 'ja')))
+        ->and($mail['html'])->toContain(e(__('notifications.mail.request_broadcast.title', ['request_code' => $request->request_code], 'ja')))
+        // Laravel-owned chrome (the sign-off) comes from lang/ja.json.
+        ->and($mail['html'])->toContain(e(__('Regards,', [], 'ja')))
         ->and($mail['html'])->toContain($request->request_code)
         ->and($mail['html'])->not->toContain('View request')
-        ->and($mail['html'])->not->toContain('Hello!')
+        ->and($mail['html'])->not->toContain('Regards,')
         // Isolation (CLAUDE.md §4) holds in Japanese exactly as in English.
         ->and($mail['html'])->not->toContain('Secret Buyer Co');
 
@@ -89,7 +91,8 @@ it('keeps buyer email in English', function () {
     $mail = lastSentMail();
 
     expect($mail['subject'])->toBe(__('notifications.mail.quote_presented.subject', ['request_code' => $quote->partRequest->request_code], 'en'))
-        ->and($mail['html'])->toContain('Hello!')
+        ->and($mail['html'])->toContain(__('notifications.mail.quote_presented.title', ['request_code' => $quote->partRequest->request_code], 'en'))
+        ->and($mail['html'])->toContain('Regards,')
         ->and($mail['html'])->toContain(__('notifications.mail.quote_presented.action', [], 'en'));
 });
 
@@ -102,7 +105,8 @@ it('keeps admin email in English', function () {
     $mail = lastSentMail();
 
     expect($mail['subject'])->toBe('New request: Front bumper')
-        ->and($mail['html'])->toContain('Hello!');
+        ->and($mail['html'])->toContain('New request received — '.$request->request_code)
+        ->and($mail['html'])->toContain('Regards,');
 });
 
 it('sends the vendor verification email in Japanese and the buyer one in English', function () {

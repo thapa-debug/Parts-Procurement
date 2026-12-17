@@ -85,6 +85,7 @@ class PaymentConfirmedNotification extends Notification implements ShouldQueue
         if ($partRequest->is_free) {
             return (new MailMessage)
                 ->subject(__('notifications.mail.payment_confirmed_free.subject', ['request_code' => $requestCode]))
+                ->greeting(__('notifications.mail.payment_confirmed_free.title', ['request_code' => $requestCode]))
                 ->line(__('notifications.mail.payment_confirmed_free.line', ['request_code' => $requestCode]))
                 ->action(__('notifications.mail.payment_confirmed_free.action'), $url)
                 ->line(__('notifications.mail.no_reply_notice'));
@@ -92,6 +93,7 @@ class PaymentConfirmedNotification extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject(__('notifications.mail.payment_confirmed.subject', ['request_code' => $requestCode]))
+            ->greeting(__('notifications.mail.payment_confirmed.title', ['request_code' => $requestCode]))
             ->line(__('notifications.mail.payment_confirmed.line', [
                 'request_code' => $requestCode,
                 'amount' => number_format($this->payment->amount),

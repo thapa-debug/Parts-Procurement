@@ -19,12 +19,14 @@ return [
         'no_reply_notice' => '本メールは送信専用のため、ご返信いただいてもお答えできません。ご回答はポータルにログインのうえお願いいたします。',
 
         'request_broadcast' => [
+            'title' => '新規お見積もり依頼 — :request_code',
             'subject' => '【新規打診】:part_name のお見積もりのお願い',
             'line' => '下記部品について、お見積もりのご依頼（打診）が届いております。ポータルにて内容をご確認のうえ、ご回答をお願いいたします。部品名：:part_name（依頼番号：:request_code）',
             'action' => '依頼内容を確認する',
         ],
 
         'order_confirmed_to_vendor' => [
+            'title' => '発注確定 — :request_code',
             'subject' => '【発注確定】:part_name（:request_code）のご発注のお知らせ',
             'line' => 'お見積もりいただいた :part_name（依頼番号：:request_code）につきまして、採用が決定いたしましたので、正式に発注させていただきます。',
             'instruction' => [

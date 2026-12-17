@@ -57,6 +57,7 @@ class BuyerApprovedNotification extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject(__('notifications.mail.buyer_approved.subject'))
+            ->greeting(__('notifications.mail.buyer_approved.title'))
             ->line(__('notifications.mail.buyer_approved.line'))
             ->action(__('notifications.mail.buyer_approved.action'), route('buyer.requests.index'))
             ->line(__('notifications.mail.no_reply_notice'));

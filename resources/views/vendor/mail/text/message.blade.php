@@ -1,4 +1,4 @@
-{{-- Plain-text counterpart to html/message.blade.php -- same app.name/app.footer_rights swap, see that file's comment. --}}
+{{-- Plain-text counterpart to html/message.blade.php -- same app.name swap and the same lang/*/mail.php footer content, see that file's comment. --}}
 <x-mail::layout>
     {{-- Header --}}
     <x-slot:header>
@@ -21,8 +21,14 @@
 
     {{-- Footer --}}
     <x-slot:footer>
+        {{-- Flush-left on purpose: this is plain text, indentation would show. --}}
         <x-mail::footer>
-            © {{ date('Y') }} {{ __('app.name') }}. {{ __('app.footer_rights') }}
+{{ __('mail.tagline') }}
+{{ __('mail.copyright', ['year' => date('Y'), 'name' => __('app.name')]) }}
+{{ __('mail.automated_notice', ['name' => __('app.name')]) }}
+@if (config('mail.support_address'))
+{{ __('mail.links.support') }}: {{ config('mail.support_address') }}
+@endif
         </x-mail::footer>
     </x-slot:footer>
 </x-mail::layout>

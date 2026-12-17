@@ -75,6 +75,7 @@ class QuotePresentedNotification extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject(__('notifications.mail.quote_presented.subject', ['request_code' => $requestCode]))
+            ->greeting(__('notifications.mail.quote_presented.title', ['request_code' => $requestCode]))
             ->line(__('notifications.mail.quote_presented.line', ['request_code' => $requestCode, 'buyer_price' => $buyerPrice]))
             ->action(__('notifications.mail.quote_presented.action'), route('buyer.requests.show', $this->presentedQuote->part_request_id))
             ->line(__('notifications.mail.no_reply_notice'));

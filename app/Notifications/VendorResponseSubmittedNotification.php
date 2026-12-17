@@ -72,6 +72,7 @@ class VendorResponseSubmittedNotification extends Notification implements Should
                 'vendor_company_name' => $vendorCompanyName,
                 'request_code' => $requestCode,
             ]))
+            ->greeting(__('notifications.mail.vendor_response_submitted.title', ['request_code' => $requestCode]))
             ->line(__('notifications.mail.vendor_response_submitted.line', [
                 'vendor_company_name' => $vendorCompanyName,
                 'request_code' => $requestCode,

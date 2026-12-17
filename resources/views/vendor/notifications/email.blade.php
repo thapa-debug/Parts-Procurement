@@ -1,13 +1,22 @@
+{{--
+    Published from laravel/framework (vendor:publish --tag=laravel-notifications).
+    Branded: the greeting is the email's title (the h1 at the top of the body
+    card). Every app notification sets one via ->greeting(notifications.mail.*.title);
+    a framework notification that doesn't (e.g. the verification email) falls
+    back to its subject line, and only then to Laravel's own "Hello!"/"Whoops!".
+    The button-fallback subcopy is styled as small muted print at the bottom of
+    the card (themes/default.css .subcopy), not a body paragraph.
+--}}
 <x-mail::message>
-{{-- Greeting --}}
+{{-- Title --}}
 @if (! empty($greeting))
 # {{ $greeting }}
-@else
-@if ($level === 'error')
+@elseif (! empty($subject))
+# {{ $subject }}
+@elseif ($level === 'error')
 # @lang('Whoops!')
 @else
 # @lang('Hello!')
-@endif
 @endif
 
 {{-- Intro Lines --}}

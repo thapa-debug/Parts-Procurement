@@ -81,6 +81,7 @@ class PaymentConfirmedAdminNotification extends Notification implements ShouldQu
                     'buyer_company_name' => $buyerCompanyName,
                     'request_code' => $requestCode,
                 ]))
+                ->greeting(__('notifications.mail.payment_confirmed_admin_url.title', ['request_code' => $requestCode]))
                 ->line(__('notifications.mail.payment_confirmed_admin_url.line', [
                     'buyer_company_name' => $buyerCompanyName,
                     'request_code' => $requestCode,
@@ -93,6 +94,7 @@ class PaymentConfirmedAdminNotification extends Notification implements ShouldQu
         if ($partRequest->is_free) {
             return (new MailMessage)
                 ->subject(__('notifications.mail.payment_confirmed_admin_free.subject', ['buyer_company_name' => $buyerCompanyName]))
+                ->greeting(__('notifications.mail.payment_confirmed_admin_free.title', ['request_code' => $requestCode]))
                 ->line(__('notifications.mail.payment_confirmed_admin_free.line', [
                     'buyer_company_name' => $buyerCompanyName,
                     'request_code' => $requestCode,
@@ -106,6 +108,7 @@ class PaymentConfirmedAdminNotification extends Notification implements ShouldQu
                 'buyer_company_name' => $buyerCompanyName,
                 'request_code' => $requestCode,
             ]))
+            ->greeting(__('notifications.mail.payment_confirmed_admin.title', ['request_code' => $requestCode]))
             ->line(__('notifications.mail.payment_confirmed_admin.line', [
                 'buyer_company_name' => $buyerCompanyName,
                 'request_code' => $requestCode,

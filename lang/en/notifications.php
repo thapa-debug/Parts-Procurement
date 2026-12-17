@@ -41,16 +41,20 @@ return [
     // time -- deliberately no reply-to-email framing (no_reply_notice
     // below is appended to every mail body instead), since every action
     // this app supports happens inside the portal, not over email.
+    // Each event's 'title' is the heading at the top of the email body
+    // (MailMessage::greeting()), replacing Laravel's generic "Hello!".
     'mail' => [
         'no_reply_notice' => 'This is an automated notification -- please log in to the portal to respond. Replies to this email are not monitored.',
 
         'request_broadcast' => [
+            'title' => 'New inquiry — :request_code',
             'subject' => 'New inquiry: :part_name',
             'line' => 'A new part request needs your quote: :part_name (:request_code).',
             'action' => 'View request',
         ],
 
         'order_confirmed_to_vendor' => [
+            'title' => 'Order confirmed — :request_code',
             'subject' => 'Order confirmed: :part_name (:request_code)',
             'line' => 'Your quote for :part_name (request :request_code) has been selected, and we are placing the order with you.',
             // Keyed by App\Enums\DeliveryMethod -- the vendor's own fixed
@@ -71,12 +75,14 @@ return [
         ],
 
         'vendor_response_submitted' => [
+            'title' => 'New vendor response — :request_code',
             'subject' => ':vendor_company_name responded to :request_code',
             'line' => ':vendor_company_name submitted a quote for request :request_code.',
             'action' => 'View request',
         ],
 
         'quote_presented' => [
+            'title' => 'Quote ready — :request_code',
             'subject' => 'A new quote is ready for :request_code',
             'line' => 'A new quote is now available for your request :request_code -- ¥:buyer_price.',
             'action' => 'View your quote',
@@ -86,6 +92,7 @@ return [
         // -- warmer than quote_presented, explaining the pay-then-ship flow.
         // Never mentions how the part was sourced, the cost, or the margin.
         'quote_ready' => [
+            'title' => 'Quote ready — :request_code',
             'subject' => 'Your part is ready to purchase (:request_code)',
             'intro' => 'Good news -- the part you requested, :part_name (request :request_code), has been priced and is ready for you to purchase.',
             'price' => 'Part price: ¥:buyer_price (shipping is calculated separately and shown at checkout, before you pay).',
@@ -95,42 +102,49 @@ return [
         ],
 
         'quote_selected' => [
+            'title' => 'Quote selected — :request_code',
             'subject' => ':buyer_company_name selected a quote',
             'line' => ':buyer_company_name selected a quote for request :request_code -- ¥:buyer_price.',
             'action' => 'View request',
         ],
 
         'buyer_registered' => [
+            'title' => 'New buyer registration',
             'subject' => 'New buyer registration: :buyer_company_name',
             'line' => ':buyer_company_name registered and is awaiting approval.',
             'action' => 'Review buyer',
         ],
 
         'buyer_approved' => [
+            'title' => 'Account approved',
             'subject' => 'Your account has been approved',
             'line' => 'Your account has been approved -- you can now submit part requests.',
             'action' => 'Go to my requests',
         ],
 
         'part_request_submitted' => [
+            'title' => 'New request received — :request_code',
             'subject' => 'New request: :part_name',
             'line' => ':buyer_company_name submitted a new request: :part_name (:request_code).',
             'action' => 'View request',
         ],
 
         'payment_confirmed' => [
+            'title' => 'Payment confirmed — :request_code',
             'subject' => 'Your payment for :request_code is confirmed',
             'line' => 'Your payment for :request_code is confirmed (¥:amount) -- your order is being processed.',
             'action' => 'View your order',
         ],
 
         'payment_confirmed_free' => [
+            'title' => 'Order confirmed — :request_code',
             'subject' => 'Your free (無償) order for :request_code is confirmed',
             'line' => 'Your free (無償) order for :request_code is confirmed -- no payment was required. Your order is being processed.',
             'action' => 'View your order',
         ],
 
         'payment_confirmed_admin' => [
+            'title' => 'Payment received — :request_code',
             'subject' => ':buyer_company_name paid for :request_code',
             'line' => ':buyer_company_name paid ¥:amount for request :request_code -- the order is now ready to confirm to the vendor.',
             'action' => 'View request',
@@ -139,12 +153,14 @@ return [
         // Admin-only: a URL-sourced order has no vendor -- the admin buys
         // the part from the request's reference URL instead.
         'payment_confirmed_admin_url' => [
+            'title' => 'Payment received — :request_code',
             'subject' => ':buyer_company_name paid for :request_code',
             'line' => ':buyer_company_name paid ¥:amount for request :request_code -- the part is now ready to purchase from the reference URL.',
             'action' => 'View request',
         ],
 
         'payment_confirmed_admin_free' => [
+            'title' => 'Free order confirmed — :request_code',
             'subject' => ':buyer_company_name\'s free order is confirmed',
             'line' => ':buyer_company_name\'s free (無償) order for request :request_code is confirmed -- ready to confirm to the vendor.',
             'action' => 'View request',

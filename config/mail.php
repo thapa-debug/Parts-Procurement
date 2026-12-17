@@ -115,4 +115,17 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Support Address
+    |--------------------------------------------------------------------------
+    |
+    | Where recipients can reach a person. Shown as the "Support" mailto link
+    | in every notification email's footer -- left out when unset, never a
+    | dead link. Not the from address: that one is a no-reply sender.
+    |
+    */
+
+    'support_address' => env('MAIL_SUPPORT_ADDRESS'),
+
 ];

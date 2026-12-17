@@ -64,6 +64,7 @@ class BuyerRegisteredNotification extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject(__('notifications.mail.buyer_registered.subject', ['buyer_company_name' => $buyerCompanyName]))
+            ->greeting(__('notifications.mail.buyer_registered.title'))
             ->line(__('notifications.mail.buyer_registered.line', ['buyer_company_name' => $buyerCompanyName]))
             ->action(__('notifications.mail.buyer_registered.action'), route('admin.buyers.show', $this->buyerProfile))
             ->line(__('notifications.mail.no_reply_notice'));

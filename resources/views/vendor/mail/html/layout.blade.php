@@ -8,12 +8,21 @@
 <meta name="supported-color-schemes" content="light">
 <style>
 @media only screen and (max-width: 600px) {
-.inner-body {
+.inner-body,
+.header-inner {
 width: 100% !important;
 }
 
 .footer {
 width: 100% !important;
+}
+
+.content-cell {
+padding: 28px 22px !important;
+}
+
+.header-cell {
+padding: 22px !important;
 }
 }
 
@@ -36,7 +45,7 @@ width: 100% !important;
 <!-- Email Body -->
 <tr>
 <td class="body" width="100%" cellpadding="0" cellspacing="0" style="border: hidden !important;">
-<table class="inner-body" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation">
+<table class="inner-body" align="center" width="600" cellpadding="0" cellspacing="0" role="presentation">
 <!-- Body content -->
 <tr>
 <td class="content-cell">

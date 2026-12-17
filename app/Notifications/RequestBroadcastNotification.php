@@ -65,6 +65,7 @@ class RequestBroadcastNotification extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject(__('notifications.mail.request_broadcast.subject', ['part_name' => $this->partRequest->part_name]))
+            ->greeting(__('notifications.mail.request_broadcast.title', ['request_code' => $this->partRequest->request_code]))
             ->line(__('notifications.mail.request_broadcast.line', [
                 'part_name' => $this->partRequest->part_name,
                 'request_code' => $this->partRequest->request_code,

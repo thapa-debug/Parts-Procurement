@@ -75,6 +75,7 @@ class OrderConfirmedToVendorNotification extends Notification implements ShouldQ
                 'part_name' => $request->part_name,
                 'request_code' => $request->request_code,
             ]))
+            ->greeting(__('notifications.mail.order_confirmed_to_vendor.title', ['request_code' => $request->request_code]))
             ->line(__('notifications.mail.order_confirmed_to_vendor.line', [
                 'part_name' => $request->part_name,
                 'request_code' => $request->request_code,

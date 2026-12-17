@@ -68,6 +68,7 @@ class UrlQuotePricedNotification extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject(__('notifications.mail.quote_ready.subject', $params))
+            ->greeting(__('notifications.mail.quote_ready.title', $params))
             ->line(__('notifications.mail.quote_ready.intro', $params))
             ->line(__('notifications.mail.quote_ready.price', $params))
             ->line(__('notifications.mail.quote_ready.next_steps'))
