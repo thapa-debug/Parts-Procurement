@@ -55,7 +55,7 @@
                 </div>
 
                 <x-ui.card>
-                    <x-buyer.checkout-step number="1">{{ __('buyer.checkout.resume_shipping_to') }}</x-buyer.checkout-step>
+                    <x-buyer.step-heading number="1">{{ __('buyer.checkout.resume_shipping_to') }}</x-buyer.step-heading>
                     <p class="mt-3 text-sm text-ink">
                         <span class="font-medium">{{ $partRequest->shipping_recipient_name }}</span><br>
                         <span class="text-ink-muted">
@@ -86,7 +86,7 @@
 
                 <x-ui.card>
                     <div class="flex items-center justify-between gap-3">
-                        <x-buyer.checkout-step number="2">{{ __('buyer.checkout.card_section') }}</x-buyer.checkout-step>
+                        <x-buyer.step-heading number="2">{{ __('buyer.checkout.card_section') }}</x-buyer.step-heading>
                         <span class="text-xs font-medium text-ink-faint">{{ __('buyer.checkout.powered_by_stripe') }}</span>
                     </div>
                     <p x-show="!cardMounted && !errorMessage" class="mt-3 text-sm text-ink-muted">{{ __('buyer.checkout.resume_loading') }}</p>
@@ -202,7 +202,7 @@
 
                 {{-- 1. Shipping address --}}
                 <x-ui.card>
-                    <x-buyer.checkout-step number="1">{{ __('buyer.checkout.address_section') }}</x-buyer.checkout-step>
+                    <x-buyer.step-heading number="1">{{ __('buyer.checkout.address_section') }}</x-buyer.step-heading>
 
                     @if ($addresses->isEmpty() && ! $showNewAddressForm)
                         <p class="mt-3 text-sm text-ink-muted">{{ __('buyer.checkout.no_addresses') }}</p>
@@ -362,7 +362,7 @@
                     and the radios are disabled -- the same lock as the
                     address radios above. --}}
                     <x-ui.card>
-                        <x-buyer.checkout-step number="2">{{ __('buyer.checkout.shipping_method_section') }}</x-buyer.checkout-step>
+                        <x-buyer.step-heading number="2">{{ __('buyer.checkout.shipping_method_section') }}</x-buyer.step-heading>
 
                         <div class="mt-4 space-y-2">
                             @foreach (\App\Enums\ShippingMethod::cases() as $method)
@@ -397,7 +397,7 @@
                         {{-- 3. Payment --}}
                         <x-ui.card>
                             <div class="flex items-center justify-between gap-3">
-                                <x-buyer.checkout-step number="3">{{ __('buyer.checkout.card_section') }}</x-buyer.checkout-step>
+                                <x-buyer.step-heading number="3">{{ __('buyer.checkout.card_section') }}</x-buyer.step-heading>
                                 <span class="text-xs font-medium text-ink-faint">{{ __('buyer.checkout.powered_by_stripe') }}</span>
                             </div>
 

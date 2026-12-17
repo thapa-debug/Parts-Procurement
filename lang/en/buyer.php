@@ -4,8 +4,11 @@ return [
 
     'request_form' => [
         'title' => 'New Part Request',
-        'heading' => 'Submit a part request',
+        'heading' => 'Request a part',
         'subheading' => 'Tell us what you need and our team will reach out to vendors on your behalf.',
+        'back_link' => 'My requests',
+        'section_vehicle' => 'Vehicle',
+        'section_part' => 'Part',
 
         'blocked' => [
             'unverified_heading' => 'Verify your email to continue',
@@ -40,6 +43,16 @@ return [
         'submit' => 'Submit request',
 
         'submitted' => 'Request :code submitted. Our team will review it and reach out with next steps.',
+        'submitted_heading' => 'Request submitted',
+
+        'next_heading' => 'What happens next',
+        'next_steps' => [
+            ['title' => 'We check our suppliers', 'body' => 'Our team asks suppliers whether they have your part.'],
+            ['title' => 'You get priced options', 'body' => 'Each option shows its grade, photos and price.'],
+            ['title' => 'Choose & pay', 'body' => 'Pick the option you want and pay securely.'],
+            ['title' => 'We inspect & ship', 'body' => 'We check the part and ship it to you.'],
+        ],
+        'no_payment_note' => 'No payment now -- you only pay once you choose an option.',
     ],
 
     'request_list' => [

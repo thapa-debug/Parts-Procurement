@@ -1,11 +1,11 @@
-@props(['label', 'name', 'type' => 'text', 'id' => null, 'required' => false])
+@props(['label', 'name', 'type' => 'text', 'id' => null, 'required' => false, 'help' => null])
 
 {{--
     Form field (heiwa-design-system.md §3.4): 13px semibold label over a
     46px input; on focus a 2px brand border plus a soft 3px brand ring.
     type="password" adds a Show/Hide text toggle inside the bordered box.
     Extra attributes (wire:model, autocomplete, placeholder, ...) go on the
-    <input>. Errors come from the validation bag under the field's name.
+    <input>. help: optional muted hint under the input. Errors come from the validation bag under the field's name.
 --}}
 @php
     $id ??= $name;
@@ -64,6 +64,10 @@
                 'border-danger' => $hasError,
             ]) }}
         >
+    @endif
+
+    @if ($help)
+        <p id="{{ $id }}-help" class="text-xs text-ink-muted">{{ $help }}</p>
     @endif
 
     @error($name)

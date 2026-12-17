@@ -249,3 +249,45 @@ it('blocks submission for an unapproved buyer even if the form were somehow reac
 
     expect(PartRequest::count())->toBe(0);
 });
+
+// --- layout (BuyerRequest board) -------------------------------------------
+
+it('shows the Vehicle and Part sections, the "what happens next" steps and the no-payment note', function () {
+    $component = Livewire::actingAs(actingBuyer())->test(RequestForm::class)
+        ->assertSee(__('buyer.request_form.heading'))
+        ->assertSee(__('buyer.request_form.section_vehicle'))
+        ->assertSee(__('buyer.request_form.section_part'))
+        ->assertSee(__('buyer.request_form.next_heading'))
+        ->assertSee(__('buyer.request_form.no_payment_note'));
+
+    foreach (__('buyer.request_form.next_steps') as $step) {
+        $component->assertSee($step['title']);
+    }
+});
+
+it('shows each validation error under its own field in the restyled form', function () {
+    Livewire::actingAs(actingBuyer())
+        ->test(RequestForm::class)
+        ->set('reference_url', 'not a url')
+        ->call('submit')
+        ->assertHasErrors(['maker_id', 'car_model', 'vin', 'part_name', 'reference_url'])
+        ->assertSeeHtml('id="maker_id-error"')
+        ->assertSeeHtml('id="car_model-error"')
+        ->assertSeeHtml('id="vin-error"')
+        ->assertSeeHtml('id="part_name-error"')
+        ->assertSeeHtml('id="reference_url-error"');
+});
+
+it('shows a success card with the new request code after submitting', function () {
+    $toyota = makerNamed('Toyota');
+
+    Livewire::actingAs(actingBuyer())
+        ->test(RequestForm::class)
+        ->set('maker_id', (string) $toyota->id)
+        ->set('car_model', 'Crown')
+        ->set('vin', 'GRS184-0002255')
+        ->set('part_name', 'Right LED headlight')
+        ->call('submit')
+        ->assertSee(__('buyer.request_form.submitted_heading'))
+        ->assertSee(PartRequest::firstOrFail()->request_code);
+});
