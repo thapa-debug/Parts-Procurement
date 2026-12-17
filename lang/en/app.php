@@ -13,6 +13,11 @@ return [
         'vendor' => 'Vendor',
     ],
 
+    // The role chip beside the logo, where it differs from the role name.
+    'role_chip' => [
+        'vendor' => 'Supplier portal',
+    ],
+
     'nav' => [
         'dashboard' => 'Dashboard',
         'requests' => 'Requests',

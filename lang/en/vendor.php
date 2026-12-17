@@ -4,19 +4,36 @@ return [
 
     'inbox' => [
         'title' => 'Inbox',
-        'heading' => 'Your inquiries',
-        'subheading' => 'Requests our team has sent you for a quote.',
+        'heading' => 'Inbox',
+        'subline' => 'You have :items.',
+        'subline_joiner' => ':first and :second',
+        'subline_confirmed' => '{1} 1 confirmed order|[2,*] :count confirmed orders',
+        'subline_pending' => '{1} 1 inquiry waiting for a quote|[2,*] :count inquiries waiting for a quote',
+        'subline_none' => 'Nothing is waiting on you right now.',
 
-        'pending_section' => 'Awaiting your response',
+        'pending_section' => 'Not answered',
         'pending_empty' => 'Nothing waiting on you right now.',
 
-        'responded_section' => 'Responded',
+        'responded_section' => 'Answered',
         'responded_empty' => "You haven't responded to anything yet.",
 
-        'confirmed_section' => 'Confirmed orders -- action needed',
+        'confirmed_section' => 'Confirmed orders',
         'confirmed_help' => 'Your quote was selected for these. Please deliver the part and send us your invoice.',
         'confirmed_badge' => 'Order confirmed',
         'confirmed_hint' => 'Deliver the part, then send your invoice.',
+
+        'column_inquiry' => 'Inquiry',
+        'column_received' => 'Received',
+        'column_vehicle' => 'Vehicle',
+        'column_part' => 'Part',
+        'oem_label' => 'OEM :number',
+
+        'create_quote_link' => 'Create quote',
+        'view_reply_link' => 'View reply',
+        'view_order_link' => 'View order',
+        'replied_badge' => 'Replied',
+
+        'isolation_note' => 'End-customer details are never shown. Please direct questions to your Heiwa Parts contact.',
 
         'no_stock_badge' => 'No stock',
         'view_link' => 'View',

@@ -31,9 +31,16 @@
                         <span class="text-base font-[650] tracking-[-0.01em] text-ink">{{ __('app.name') }}</span>
 
                         @auth
-                            <span class="rounded-full bg-brand-tint px-2 py-0.5 text-xs font-semibold text-brand-deep">
-                                {{ __('app.roles.'.auth()->user()->role->value) }}
-                            </span>
+                            @if (auth()->user()->isVendor())
+                                {{-- VendorInbox board: the supplier side reads as a green portal chip. --}}
+                                <span class="rounded-full bg-[#e2f4e8] px-2 py-0.5 text-xs font-semibold text-[#17603a]">
+                                    {{ __('app.role_chip.vendor') }}
+                                </span>
+                            @else
+                                <span class="rounded-full bg-brand-tint px-2 py-0.5 text-xs font-semibold text-brand-deep">
+                                    {{ __('app.roles.'.auth()->user()->role->value) }}
+                                </span>
+                            @endif
                         @endauth
                     </div>
 

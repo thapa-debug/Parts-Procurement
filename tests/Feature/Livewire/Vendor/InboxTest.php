@@ -113,3 +113,74 @@ it('never shows the buyer\'s identity or shipping address alongside a confirmed 
         ->and($html)->not->toContain('Buyer Recipient Person')
         ->and($html)->not->toContain('42 Buyer Street');
 });
+
+// --- layout (VendorInboxEN board) -----------------------------------------------
+
+it('sums up the real group counts in the header line', function () {
+    [, $confirmedUser] = confirmedOrderWithTwoVendors();
+    $vendorProfile = $confirmedUser->vendorProfile;
+
+    foreach (range(1, 2) as $i) {
+        PartRequest::factory()->create()->vendors()->attach($vendorProfile->id, ['invited_at' => now()]);
+    }
+
+    Livewire::actingAs($confirmedUser)
+        ->test(Inbox::class)
+        ->assertSee('You have 1 confirmed order and 2 inquiries waiting for a quote.');
+});
+
+it('says nothing is waiting when the inbox is empty', function () {
+    $vendorUser = User::factory()->vendor()->create();
+    VendorProfile::factory()->for($vendorUser)->create();
+
+    Livewire::actingAs($vendorUser)
+        ->test(Inbox::class)
+        ->assertSee(__('vendor.inbox.subline_none'));
+});
+
+it('links each unanswered inquiry to "Create quote" and each answered one to "View reply" with a Replied badge', function () {
+    $vendorUser = User::factory()->vendor()->create();
+    $vendorProfile = VendorProfile::factory()->for($vendorUser)->create();
+
+    $pending = PartRequest::factory()->create(['vin' => 'PENDING-VIN-1']);
+    $pending->vendors()->attach($vendorProfile->id, ['invited_at' => now()]);
+
+    $answered = PartRequest::factory()->create();
+    $answered->vendors()->attach($vendorProfile->id, ['invited_at' => now()]);
+    VendorResponse::factory()->create(['part_request_id' => $answered->id, 'vendor_id' => $vendorProfile->id]);
+
+    Livewire::actingAs($vendorUser)
+        ->test(Inbox::class)
+        ->assertSeeHtml('href="'.route('vendor.inbox.show', $pending).'"')
+        ->assertSeeHtml('href="'.route('vendor.inbox.show', $answered).'"')
+        ->assertSee('PENDING-VIN-1')
+        ->assertSeeInOrder([
+            __('vendor.inbox.pending_section'), $pending->request_code, __('vendor.inbox.create_quote_link'),
+            __('vendor.inbox.responded_section'), $answered->request_code, __('vendor.inbox.replied_badge'), __('vendor.inbox.view_reply_link'),
+        ]);
+});
+
+it('shows the isolation footnote', function () {
+    $vendorUser = User::factory()->vendor()->create();
+    VendorProfile::factory()->for($vendorUser)->create();
+
+    Livewire::actingAs($vendorUser)
+        ->test(Inbox::class)
+        ->assertSee(__('vendor.inbox.isolation_note'));
+});
+
+it('labels the vendor portal with the green "Supplier portal" chip, and only the vendor portal', function () {
+    $vendorUser = User::factory()->vendor()->create();
+    VendorProfile::factory()->for($vendorUser)->create();
+
+    $this->actingAs($vendorUser)->get(route('vendor.inbox'))
+        ->assertOk()
+        ->assertSee(__('app.role_chip.vendor'));
+
+    $buyer = User::factory()->buyer()->create();
+    BuyerProfile::factory()->for($buyer)->create();
+
+    $this->actingAs($buyer)->get(route('buyer.requests.index'))
+        ->assertOk()
+        ->assertDontSee(__('app.role_chip.vendor'));
+});
