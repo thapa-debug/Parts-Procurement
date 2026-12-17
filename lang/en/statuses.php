@@ -16,9 +16,11 @@ return [
         'awaiting_payment' => 'Awaiting payment',
         'paid' => 'Paid · confirm order',
         'ordered_to_vendor' => 'Order confirmed',
+        'in_transit_to_us' => 'In transit to us',
+        'at_warehouse' => 'At warehouse · ready to ship',
+        'shipped' => 'Shipped to buyer',
+        'received' => 'Delivered',
         'procurement_failed' => 'Procurement failed',
-        'shipped' => 'Shipped',
-        'received' => 'Received',
     ],
 
     // URL-sourced requests have no vendor (config/statuses.php admin_url_label).
@@ -33,10 +35,14 @@ return [
         'quoted' => 'Options ready',
         'awaiting_payment' => 'Awaiting payment',
         'paid' => 'Paid',
+        // The vendor leg (in_transit_to_us, at_warehouse) is still just
+        // "Preparing" to the buyer.
         'ordered_to_vendor' => 'Preparing',
-        'procurement_failed' => 'Unavailable',
+        'in_transit_to_us' => 'Preparing',
+        'at_warehouse' => 'Preparing',
         'shipped' => 'Shipped',
         'received' => 'Delivered',
+        'procurement_failed' => 'Unavailable',
     ],
 
     // DRAFT English for the vendor column -- the design system specifies
@@ -48,8 +54,9 @@ return [
         'quoted' => 'Answered',
         'awaiting_payment' => 'Answered',
         'ordered_to_vendor' => 'Order confirmed',
-        'shipped' => 'Shipped',
-        'received' => 'Completed',
+        // Leg 1 only: the vendor sees nothing once we ship to the buyer.
+        'in_transit_to_us' => 'Shipped',
+        'at_warehouse' => 'Received by Heiwa',
     ],
 
 ];

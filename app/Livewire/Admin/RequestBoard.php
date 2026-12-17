@@ -27,9 +27,10 @@ class RequestBoard extends Component
      * held-back next slice), but the board is built against the full
      * lifecycle from the start rather than re-worked later.
      *
-     * `order_confirmed` bundles `paid` + `ordered_to_vendor` +
-     * `procurement_failed`: all three are "we've been paid, now arranging
-     * fulfillment" from an admin's-eye view, and `procurement_failed` has
+     * `order_confirmed` bundles `paid` + `ordered_to_vendor` + the vendor
+     * leg (`in_transit_to_us`, `at_warehouse`) + `procurement_failed`: all
+     * are "we've been paid, now arranging fulfillment, not yet shipped to
+     * the buyer" from an admin's-eye view, and `procurement_failed` has
      * no JP label of its own in CLAUDE.md §5 (routes back to re-quoting
      * rather than being a distinct client-facing stage).
      *
@@ -43,7 +44,13 @@ class RequestBoard extends Component
             // Awaiting payment stays with Quoted: the buyer has started
             // checkout, but nothing is paid until the payment is confirmed.
             'quoted' => [RequestStatus::Quoted, RequestStatus::AwaitingPayment],
-            'order_confirmed' => [RequestStatus::Paid, RequestStatus::OrderedToVendor, RequestStatus::ProcurementFailed],
+            'order_confirmed' => [
+                RequestStatus::Paid,
+                RequestStatus::OrderedToVendor,
+                RequestStatus::InTransitToUs,
+                RequestStatus::AtWarehouse,
+                RequestStatus::ProcurementFailed,
+            ],
             'shipped' => [RequestStatus::Shipped],
             'completed' => [RequestStatus::Received],
         ];

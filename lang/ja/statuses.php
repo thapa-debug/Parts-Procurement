@@ -13,8 +13,9 @@ return [
         'quoted' => '回答済み',
         'awaiting_payment' => '回答済み',
         'ordered_to_vendor' => '注文確定',
-        'shipped' => '発送済み',
-        'received' => '完了',
+        // Leg 1 only: the vendor sees nothing once we ship to the buyer.
+        'in_transit_to_us' => '発送済み',
+        'at_warehouse' => '入荷済み',
     ],
 
 ];

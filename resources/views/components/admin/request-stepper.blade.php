@@ -8,7 +8,8 @@ rather than done: a reference-URL request is priced straight from its URL
 (SetUrlPriceAction) and never goes to vendors -- its connectors are dashed
 too, so the path visibly bypasses that step -- and its order step reads
 "Purchased from URL" (MarkPurchasedFromUrlAction) instead of "Order
-confirmed".
+confirmed". It skips "In transit to us" the same way: there is no vendor
+to ship to us (docs/prototype/fulfillment_shipment_spec.md §1).
 
 Every status word here comes from config/statuses.php's admin labels
 (statuses.admin.*), the vocabulary the board's pills use, so the two pages
@@ -27,6 +28,8 @@ can't drift. A step node shows the short form: the label up to " · "
         \App\Enums\RequestStatus::AwaitingPayment,
         \App\Enums\RequestStatus::Paid,
         \App\Enums\RequestStatus::OrderedToVendor,
+        \App\Enums\RequestStatus::InTransitToUs,
+        \App\Enums\RequestStatus::AtWarehouse,
         \App\Enums\RequestStatus::Shipped,
         \App\Enums\RequestStatus::Received,
     ])->map(fn ($stepStatus) => [
@@ -37,6 +40,9 @@ can't drift. A step node shows the short form: the label up to " · "
             : $label($stepStatus->value),
     ])->all();
 
+    // The vendor-only steps a URL-sourced request bypasses.
+    $urlSkippedSteps = [\App\Enums\RequestStatus::VendorInquiry, \App\Enums\RequestStatus::InTransitToUs];
+
     $failed = $status === \App\Enums\RequestStatus::ProcurementFailed;
     $currentStatus = $failed ? \App\Enums\RequestStatus::OrderedToVendor : $status;
     $currentIndex = collect($steps)->search(fn ($step) => $step['status'] === $currentStatus);
@@ -46,7 +52,7 @@ can't drift. A step node shows the short form: the label up to " · "
     <ol class="flex min-w-max items-center gap-2 text-xs">
         @foreach ($steps as $index => $step)
             @php
-                $isSkipped = $urlSourced && $step['status'] === \App\Enums\RequestStatus::VendorInquiry;
+                $isSkipped = $urlSourced && in_array($step['status'], $urlSkippedSteps, true);
                 $isDone = $index < $currentIndex && ! $isSkipped;
                 $isCurrent = $index === $currentIndex;
                 $isFailed = $isCurrent && $failed;
@@ -54,8 +60,11 @@ can't drift. A step node shows the short form: the label up to " · "
 
             @if ($index > 0)
                 @php
-                    // Either end of this connector is the skipped vendor step.
-                    $touchesSkipped = $urlSourced && in_array(\App\Enums\RequestStatus::VendorInquiry, [$steps[$index - 1]['status'], $step['status']], true);
+                    // Either end of this connector is a skipped vendor step.
+                    $touchesSkipped = $urlSourced && array_intersect(
+                        array_map(fn ($s) => $s->value, $urlSkippedSteps),
+                        [$steps[$index - 1]['status']->value, $step['status']->value],
+                    ) !== [];
                 @endphp
                 <li aria-hidden="true" @class([
                     'w-6 shrink-0 sm:w-10',

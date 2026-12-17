@@ -229,7 +229,8 @@ it('agrees between the needs-action query scope and the per-row rule', function 
         ->filter(fn (PartRequest $request) => $request->needsAdminAction())
         ->pluck('id')->sort()->values()->all();
 
-    expect($byScope)->toBe($byRow)->toHaveCount(3);
+    // new, paid, at_warehouse (ship to the buyer), and the inquiry with a quote in.
+    expect($byScope)->toBe($byRow)->toHaveCount(4);
 });
 
 // --- status pill ----------------------------------------------------------------

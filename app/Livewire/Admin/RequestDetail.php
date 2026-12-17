@@ -489,7 +489,8 @@ class RequestDetail extends Component
             'awaitingVendorConfirmation' => $isPaid && ! $isUrlSourced,
             'awaitingUrlPurchase' => $isPaid && $isUrlSourced,
             'urlPurchased' => $isUrlSourced && in_array($this->partRequest->status, [
-                RequestStatus::OrderedToVendor, RequestStatus::Shipped, RequestStatus::Received,
+                RequestStatus::OrderedToVendor, RequestStatus::InTransitToUs, RequestStatus::AtWarehouse,
+                RequestStatus::Shipped, RequestStatus::Received,
             ], true),
             'canSourceFromUrl' => $canSourceFromUrl,
             'urlPricePreview' => $canSourceFromUrl ? $this->urlPricePreview() : null,

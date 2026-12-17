@@ -28,6 +28,11 @@ use App\Enums\RequestStatus;
 | (warm = "admin must act" means nothing to a buyer), so a status whose
 | default colour would read wrongly to another party overrides it here.
 |
+| Fulfilment (docs/prototype/fulfillment_shipment_spec.md §2): each party
+| sees only its own leg. The buyer sees Preparing -> Shipped -> Delivered;
+| the vendor sees 注文確定 -> 発送済み -> 入荷済み and nothing after that
+| (Leg 2, Heiwa -> buyer, is not theirs).
+|
 | 'derived' => true marks a DISPLAY-ONLY entry: never a DB value, never a
 | RequestStatus case, never stored -- only ever chosen by a display rule.
 |
@@ -100,25 +105,53 @@ return [
         'bg' => '#dfe3e9', 'fg' => '#1f2937', 'dot' => '#4b5563',   // slate deep
     ],
 
-    RequestStatus::ProcurementFailed->value => [
-        'admin_label' => 'statuses.admin.procurement_failed',
-        'buyer_label' => 'statuses.buyer.procurement_failed',
-        'vendor_label' => null,
-        'bg' => '#fdeceb', 'fg' => '#9b1c1c', 'dot' => '#dc2626',   // red
+    // Leg 1 done by the vendor: the part is on its way to us.
+    RequestStatus::InTransitToUs->value => [
+        'admin_label' => 'statuses.admin.in_transit_to_us',
+        'buyer_label' => 'statuses.buyer.in_transit_to_us',
+        'vendor_label' => 'statuses.vendor.in_transit_to_us',
+        'bg' => '#eef0f3', 'fg' => '#374151', 'dot' => '#8b95a3',   // slate -- waiting on the carrier
+        'audience_colors' => [
+            // Still just "Preparing" to the buyer -- same look as ordered_to_vendor.
+            'buyer' => ['bg' => '#dfe3e9', 'fg' => '#1f2937', 'dot' => '#4b5563'],   // slate deep
+            // To the vendor it's their shipment, with the carrier.
+            'vendor' => ['bg' => '#e2f2f5', 'fg' => '#0e5566', 'dot' => '#1b8aa3'],  // teal
+        ],
     ],
 
+    // Received + inspected by us; the admin must now ship to the buyer.
+    RequestStatus::AtWarehouse->value => [
+        'admin_label' => 'statuses.admin.at_warehouse',
+        'buyer_label' => 'statuses.buyer.at_warehouse',
+        'vendor_label' => 'statuses.vendor.at_warehouse',
+        'bg' => '#ffe8d9', 'fg' => '#9a3412', 'dot' => '#ea580c',   // warm -- admin must act
+        'audience_colors' => [
+            'buyer' => ['bg' => '#dfe3e9', 'fg' => '#1f2937', 'dot' => '#4b5563'],   // slate deep -- "Preparing"
+            // The vendor's job is complete.
+            'vendor' => ['bg' => '#e2f4e8', 'fg' => '#17603a', 'dot' => '#22a35a'],  // green
+        ],
+    ],
+
+    // Leg 2 -- never shown to the vendor.
     RequestStatus::Shipped->value => [
         'admin_label' => 'statuses.admin.shipped',
         'buyer_label' => 'statuses.buyer.shipped',
-        'vendor_label' => 'statuses.vendor.shipped',
+        'vendor_label' => null,
         'bg' => '#e2f2f5', 'fg' => '#0e5566', 'dot' => '#1b8aa3',   // teal
     ],
 
     RequestStatus::Received->value => [
         'admin_label' => 'statuses.admin.received',
         'buyer_label' => 'statuses.buyer.received',
-        'vendor_label' => 'statuses.vendor.received',
+        'vendor_label' => null,
         'bg' => '#e2f4e8', 'fg' => '#17603a', 'dot' => '#22a35a',   // green
+    ],
+
+    RequestStatus::ProcurementFailed->value => [
+        'admin_label' => 'statuses.admin.procurement_failed',
+        'buyer_label' => 'statuses.buyer.procurement_failed',
+        'vendor_label' => null,
+        'bg' => '#fdeceb', 'fg' => '#9b1c1c', 'dot' => '#dc2626',   // red
     ],
 
 ];

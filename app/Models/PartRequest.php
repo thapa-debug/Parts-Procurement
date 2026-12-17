@@ -115,8 +115,9 @@ class PartRequest extends Model
     /**
      * Requests waiting on the ADMIN (the request board's "Needs your
      * action" group and header count): a new request to broadcast, a paid
-     * one to confirm to a vendor, or an inquiry with at least one real
-     * quote in to review and present. needsAdminAction() is the same rule
+     * one to confirm to a vendor, a part at the warehouse to ship to the
+     * buyer, or an inquiry with at least one real quote in to review and
+     * present. needsAdminAction() is the same rule
      * for one loaded row -- keep the two in step.
      *
      * @param  Builder<PartRequest>  $query
@@ -125,7 +126,7 @@ class PartRequest extends Model
     public function scopeNeedsAdminAction(Builder $query): Builder
     {
         return $query->where(function (Builder $query) {
-            $query->whereIn('status', [RequestStatus::New, RequestStatus::Paid])
+            $query->whereIn('status', [RequestStatus::New, RequestStatus::Paid, RequestStatus::AtWarehouse])
                 ->orWhere(function (Builder $query) {
                     $query->where('status', RequestStatus::VendorInquiry)
                         ->whereHas('vendorResponses', fn (Builder $query) => $query->where('is_no_stock', false));
@@ -158,7 +159,7 @@ class PartRequest extends Model
     public function needsAdminAction(): bool
     {
         return match ($this->status) {
-            RequestStatus::New, RequestStatus::Paid => true,
+            RequestStatus::New, RequestStatus::Paid, RequestStatus::AtWarehouse => true,
             RequestStatus::VendorInquiry => $this->hasQuotesToReview(),
             default => false,
         };
@@ -272,6 +273,8 @@ class PartRequest extends Model
         return in_array($this->status, [
             RequestStatus::Paid,
             RequestStatus::OrderedToVendor,
+            RequestStatus::InTransitToUs,
+            RequestStatus::AtWarehouse,
             RequestStatus::Shipped,
             RequestStatus::Received,
         ], true);

@@ -564,7 +564,7 @@
                 $isOrderConfirmed = $isBuyerSelected
                     && $partRequest->confirmed_vendor_id !== null
                     && $partRequest->confirmed_vendor_id === $response->vendor_id
-                    && in_array($partRequest->status, [\App\Enums\RequestStatus::OrderedToVendor, \App\Enums\RequestStatus::Shipped, \App\Enums\RequestStatus::Received], true);
+                    && in_array($partRequest->status, [\App\Enums\RequestStatus::OrderedToVendor, \App\Enums\RequestStatus::InTransitToUs, \App\Enums\RequestStatus::AtWarehouse, \App\Enums\RequestStatus::Shipped, \App\Enums\RequestStatus::Received], true);
                 $calculatedShipping = $vendorResponseShipping->get($response->id);
 
                 $buyerPrice = $presentedQuote?->buyer_price ?? $pricing['buyer_price'] ?? null;
