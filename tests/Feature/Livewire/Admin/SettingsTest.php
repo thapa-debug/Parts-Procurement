@@ -9,8 +9,13 @@ use App\Models\PartRequest;
 use App\Models\Setting;
 use App\Models\ShippingWeightBracket;
 use App\Models\User;
+use App\Services\CompanyBranding;
 use App\Services\PricingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -831,3 +836,148 @@ it('deletes a company receiving address', function () {
 
     expect(CompanyAddress::count())->toBe(0);
 });
+
+// --- Company / Branding (the issuer block on the buyer's receipt) -----------------
+
+function brandingSettings(): Testable
+{
+    return Livewire::actingAs(User::factory()->admin()->create())
+        ->test(Settings::class)
+        ->call('showSection', 'branding');
+}
+
+it('saves the company details as settings', function () {
+    brandingSettings()
+        ->set('company_name', 'Heiwa Auto Co., Ltd.')
+        ->set('company_address', "1-2-3 Minato Mirai\nYokohama, Japan")
+        ->set('company_registration_number', 'T1234567890123')
+        ->set('company_contact_email', 'parts@heiwa.test')
+        ->call('saveBranding')
+        ->assertHasNoErrors();
+
+    expect(Setting::get('company_name'))->toBe('Heiwa Auto Co., Ltd.')
+        ->and(Setting::get('company_address'))->toBe("1-2-3 Minato Mirai\nYokohama, Japan")
+        ->and(Setting::get('company_registration_number'))->toBe('T1234567890123')
+        ->and(Setting::get('company_contact_email'))->toBe('parts@heiwa.test');
+
+    // ...and loads them back on the next visit.
+    brandingSettings()
+        ->assertSet('company_name', 'Heiwa Auto Co., Ltd.')
+        ->assertSet('company_registration_number', 'T1234567890123');
+});
+
+it('requires a company name and a valid contact email', function () {
+    brandingSettings()
+        ->set('company_name', '')
+        ->set('company_contact_email', 'not-an-email')
+        ->call('saveBranding')
+        ->assertHasErrors(['company_name' => 'required', 'company_contact_email' => 'email']);
+
+    expect(Setting::get('company_name'))->toBeNull();
+});
+
+it('uploads a logo to the public disk under branding/ and stores its path', function (string $extension) {
+    Storage::fake('public');
+
+    brandingSettings()
+        ->set('company_name', 'Heiwa Auto')
+        ->set('company_logo', UploadedFile::fake()->image("logo.{$extension}", 400, 120))
+        ->call('saveBranding')
+        ->assertHasNoErrors()
+        ->assertSet('company_logo', null);
+
+    $path = Setting::get('company_logo_path');
+    expect($path)->toStartWith('branding/')
+        ->and(Storage::disk('public')->exists($path))->toBeTrue();
+})->with(['png', 'jpg', 'jpeg', 'webp']);
+
+it('rejects an SVG logo -- an SVG can carry script', function (UploadedFile $file) {
+    Storage::fake('public');
+
+    brandingSettings()
+        ->set('company_name', 'Heiwa Auto')
+        ->set('company_logo', $file)
+        ->assertHasErrors('company_logo')
+        ->assertSee(__('admin.settings.branding_logo_type_error'))
+        ->call('saveBranding')
+        ->assertHasErrors('company_logo');
+
+    expect(Setting::get('company_logo_path'))->toBeNull()
+        ->and(Storage::disk('public')->allFiles())->toBe([]);
+})->with([
+    'an .svg file' => fn () => UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
+]);
+
+it('rejects an SVG renamed to .png -- the type comes from the content, not the name', function () {
+    // Checked on a real file: Livewire's test uploads take their MIME type
+    // from the fake's extension, so they can't model a disguised file. A
+    // real upload (and this) is sniffed from its bytes.
+    $path = tempnam(sys_get_temp_dir(), 'logo');
+    file_put_contents($path, '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    $file = new UploadedFile($path, 'logo.png', null, null, true);
+
+    $validator = Validator::make(['company_logo' => $file], ['company_logo' => CompanyBranding::LOGO_RULES]);
+
+    expect($validator->fails())->toBeTrue('a disguised SVG passed the logo rules')
+        ->and($file->getMimeType())->toBe('image/svg+xml');
+
+    unlink($path);
+});
+
+it('rejects a logo over 2 MB and a non-image file', function (UploadedFile $file) {
+    Storage::fake('public');
+
+    brandingSettings()
+        ->set('company_name', 'Heiwa Auto')
+        ->set('company_logo', $file)
+        ->call('saveBranding')
+        ->assertHasErrors('company_logo');
+
+    expect(Setting::get('company_logo_path'))->toBeNull();
+})->with([
+    'too big' => fn () => UploadedFile::fake()->image('logo.png')->size(2049),
+    'a PDF' => fn () => UploadedFile::fake()->create('logo.pdf', 100, 'application/pdf'),
+]);
+
+it('shows the current logo with Replace and Remove, and replacing it deletes the old file', function () {
+    Storage::fake('public');
+    $old = UploadedFile::fake()->image('old.png')->store('branding', 'public');
+    Setting::set('company_logo_path', $old);
+    Setting::set('company_name', 'Heiwa Auto');
+
+    brandingSettings()
+        ->assertSee(Storage::disk('public')->url($old))
+        ->assertSee(__('admin.settings.branding_logo_replace'))
+        ->assertSee(__('admin.settings.branding_logo_remove'))
+        ->set('company_logo', UploadedFile::fake()->image('new.png'))
+        ->call('saveBranding')
+        ->assertHasNoErrors();
+
+    $new = Setting::get('company_logo_path');
+    expect($new)->not->toBe($old)
+        ->and(Storage::disk('public')->exists($new))->toBeTrue()
+        ->and(Storage::disk('public')->exists($old))->toBeFalse();
+});
+
+it('removes the logo and its file', function () {
+    Storage::fake('public');
+    $path = UploadedFile::fake()->image('logo.png')->store('branding', 'public');
+    Setting::set('company_logo_path', $path);
+
+    brandingSettings()
+        ->call('removeLogo')
+        ->assertSee(__('admin.settings.branding_logo_none'))
+        ->assertDontSee(__('admin.settings.branding_logo_remove'));
+
+    expect(Setting::get('company_logo_path'))->toBe('')
+        ->and(Storage::disk('public')->exists($path))->toBeFalse();
+});
+
+it('does not let a buyer or vendor save branding or remove the logo', function (string $role) {
+    $user = User::factory()->{$role}()->create();
+
+    // The component won't even mount for them -- the same gate as every
+    // other settings action.
+    Livewire::actingAs($user)->test(Settings::class)->assertForbidden();
+    expect(Setting::get('company_name'))->toBeNull();
+})->with(['buyer', 'vendor']);

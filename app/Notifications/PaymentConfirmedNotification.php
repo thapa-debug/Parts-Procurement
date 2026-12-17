@@ -97,6 +97,8 @@ class PaymentConfirmedNotification extends Notification implements ShouldQueue
                     'rows' => [],
                     'total' => null,
                     'confirmationLine' => __('notifications.mail.payment_confirmed_free.line', ['request_code' => $requestCode]),
+                    // No payment, so no receipt.
+                    'receiptUrl' => null,
                 ]);
         }
 
@@ -110,6 +112,7 @@ class PaymentConfirmedNotification extends Notification implements ShouldQueue
                 'rows' => $this->buyerSummaryRows($partRequest),
                 'total' => [__('notifications.payment_table.total'), self::yen($this->payment->amount)],
                 'confirmationLine' => null,
+                'receiptUrl' => route('buyer.requests.receipt', $partRequest->id),
             ]);
     }
 

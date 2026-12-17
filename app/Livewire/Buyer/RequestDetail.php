@@ -15,6 +15,7 @@ use App\Models\PartRequest;
 use App\Models\PresentedQuote;
 use App\Models\VendorResponse;
 use App\Payments\PaymentGateway;
+use App\Services\ReceiptService;
 use App\Support\Carrier;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -207,6 +208,9 @@ class RequestDetail extends Component
             // "Paid" badge on the chosen quote: a genuinely confirmed
             // payment, never just the selection or a started checkout.
             'paymentConfirmed' => $paymentConfirmed,
+            // "Download receipt (PDF)": only for a real confirmed payment --
+            // never an unpaid or free (無償) order (ReceiptService's rule).
+            'receiptAvailable' => app(ReceiptService::class)->payment($partRequest) !== null,
             'statusBanner' => $this->statusBanner($partRequest),
             // "Price excludes shipping -- shown before you pay": only true
             // while there's still something to pay for. Never on a free

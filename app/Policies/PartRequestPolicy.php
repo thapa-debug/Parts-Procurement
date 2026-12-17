@@ -253,6 +253,20 @@ class PartRequestPolicy
     }
 
     /**
+     * The buyer's payment receipt (PDF): the buyer who owns the request, or
+     * an admin. Nobody else -- not another buyer, not the vendor. Whether a
+     * receipt exists at all (paid, not free) is ReceiptService's rule.
+     */
+    public function downloadReceipt(User $user, PartRequest $partRequest): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isBuyer() && $user->buyerProfile?->id === $partRequest->buyer_id;
+    }
+
+    /**
      * Confirming delivery (ConfirmDeliveryAction): the buyer who owns the
      * request, or an admin as an override when the buyer never confirms.
      * Nobody else -- not another buyer, not the vendor. The shipped status

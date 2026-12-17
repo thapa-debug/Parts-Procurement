@@ -14,6 +14,10 @@ Laravel 11+ supports both `protected $casts = [...]` and `protected function cas
 
 `App\Models\Setting` is a key/value/type store (`settings` table). Read with `Setting::get(string $key, mixed $default = null)` — casts the stored value based on its `type` column (`integer`, `boolean`, else raw string). Write with `Setting::set(string $key, mixed $value, string $type = 'string')`.
 
+## Company / Branding settings and the logo: the one public-disk upload
+
+The receipt's issuer block -- `company_name`, `company_address`, `company_registration_number`, `company_contact_email`, `company_logo_path` -- lives in `settings` like the margin, read and written only through `App\Services\CompanyBranding` (admin Settings → Company / Branding). These replaced the short-lived `RECEIPT_*` env vars, so nothing about the receipt is configured in `.env`. The logo is the one upload that goes to the **`public`** disk (`branding/`) rather than the private S3 bucket: it is the company's own artwork, not anyone's private data. It is restricted to PNG/JPG/WebP (`CompanyBranding::LOGO_RULES`) -- **never SVG**, which can carry script -- and the type is sniffed from the file's bytes, so a renamed SVG is still rejected. The receipt PDF embeds it as a `data:` URI (`logoDataUri()`), so dompdf never fetches a URL. The admin preview needs `php artisan storage:link` on each environment. Testing note: Livewire's test uploads take their MIME type from the fake file's *extension*, so a disguised-file case has to be checked against a real file (see `SettingsTest`).
+
 ## PricingService
 
 `App\Services\PricingService::calculate(int $costPrice): array` is the single source of truth for margin pricing (§6.1 of `CLAUDE.md`). Returns `cost_price`, `applied_rate`, `applied_min_fee`, `margin`, `buyer_price` — the four snapshot fields plus the input, ready to persist onto a `part_request` at quote-presentation time (§6.2: never recompute a historical order from live settings). Every caller that needs a price goes through this service — do not reimplement the `max(percentage, floor)` rule elsewhere.

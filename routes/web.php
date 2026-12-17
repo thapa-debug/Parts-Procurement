@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\VendorInvoiceController;
 use App\Livewire\Admin\BuyerDetail;
@@ -85,6 +86,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/requests', RequestBoard::class)->name('requests.index');
     Route::get('/requests/{partRequest}', RequestDetail::class)->name('requests.show');
     Route::get('/requests/{partRequest}/vendor-invoice', VendorInvoiceController::class)->name('requests.vendor-invoice');
+    Route::get('/requests/{partRequest}/receipt', ReceiptController::class)->name('requests.receipt');
 });
 
 Route::prefix('buyer')->name('buyer.')->middleware(['auth', 'buyer'])->group(function () {
@@ -92,6 +94,7 @@ Route::prefix('buyer')->name('buyer.')->middleware(['auth', 'buyer'])->group(fun
     Route::get('/requests', BuyerRequestList::class)->name('requests.index');
     Route::get('/requests/{partRequest}', BuyerRequestDetail::class)->name('requests.show');
     Route::get('/requests/{partRequest}/checkout', Checkout::class)->name('requests.checkout');
+    Route::get('/requests/{partRequest}/receipt', ReceiptController::class)->name('requests.receipt');
     Route::get('/addresses', AddressBook::class)->name('addresses.index');
 });
 

@@ -141,6 +141,7 @@ return [
         'banner_delivered_body' => 'Thank you -- this order is complete.',
 
         'payment_summary_section' => 'Payment summary',
+        'download_receipt' => 'Download receipt (PDF)',
 
         // Leg 2, buyer side: the shipment to them, then delivery.
         'delivery_shipped_section' => 'Your order is on its way',

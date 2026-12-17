@@ -7,13 +7,18 @@ use App\Models\Country;
 use App\Models\Maker;
 use App\Models\Setting;
 use App\Models\ShippingWeightBracket;
+use App\Services\CompanyBranding;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 class Settings extends Component
 {
+    use WithFileUploads;
+
     public int $margin_rate;
 
     public int $margin_min_fee;
@@ -40,6 +45,7 @@ class Settings extends Component
             'makers' => __('admin.settings.nav.makers'),
             'shipping_brackets' => __('admin.settings.nav.shipping_brackets'),
             'company_addresses' => __('admin.settings.nav.company_addresses'),
+            'branding' => __('admin.settings.nav.branding'),
         ];
     }
 
@@ -120,6 +126,22 @@ class Settings extends Component
      */
     public ?int $editingCompanyAddressId = null;
 
+    /**
+     * Company / Branding: the issuer details and logo printed on the
+     * buyer's payment receipt (CompanyBranding). Saved together by
+     * saveBranding(); the logo can also be removed on its own.
+     */
+    public string $company_name = '';
+
+    public string $company_address = '';
+
+    public string $company_registration_number = '';
+
+    public string $company_contact_email = '';
+
+    /** A newly chosen logo, not yet saved. */
+    public ?TemporaryUploadedFile $company_logo = null;
+
     public string $company_address_label = '';
 
     public string $company_address_recipient_name = '';
@@ -143,6 +165,77 @@ class Settings extends Component
         $this->margin_rate = (int) Setting::get('margin_rate', 20);
         $this->margin_min_fee = (int) Setting::get('margin_min_fee', 2000);
         $this->admin_sender_email = (string) Setting::get('admin_sender_email', '');
+
+        $branding = app(CompanyBranding::class);
+        $this->company_name = (string) Setting::get('company_name', '');
+        $this->company_address = (string) $branding->address();
+        $this->company_registration_number = (string) $branding->registrationNumber();
+        $this->company_contact_email = (string) $branding->contactEmail();
+    }
+
+    /**
+     * Checks a newly picked logo straight away, so a wrong file type is
+     * reported (and never previewed) before Save.
+     */
+    public function updatedCompanyLogo(): void
+    {
+        $this->validate(['company_logo' => CompanyBranding::LOGO_RULES], $this->logoMessages(), [
+            'company_logo' => __('admin.settings.branding_logo_label'),
+        ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function logoMessages(): array
+    {
+        return [
+            'company_logo.mimes' => __('admin.settings.branding_logo_type_error'),
+            'company_logo.image' => __('admin.settings.branding_logo_type_error'),
+        ];
+    }
+
+    public function saveBranding(CompanyBranding $branding): void
+    {
+        $this->authorize('update', Setting::class);
+
+        $validated = $this->validate([
+            'company_name' => ['required', 'string', 'max:255'],
+            'company_address' => ['nullable', 'string', 'max:1000'],
+            'company_registration_number' => ['nullable', 'string', 'max:50'],
+            'company_contact_email' => ['nullable', 'string', 'email', 'max:255'],
+            'company_logo' => CompanyBranding::LOGO_RULES,
+        ], $this->logoMessages(), [
+            'company_name' => __('admin.settings.branding_name_label'),
+            'company_address' => __('admin.settings.branding_address_label'),
+            'company_registration_number' => __('admin.settings.branding_registration_label'),
+            'company_contact_email' => __('admin.settings.branding_contact_email_label'),
+            'company_logo' => __('admin.settings.branding_logo_label'),
+        ]);
+
+        $branding->saveDetails(
+            $validated['company_name'],
+            $validated['company_address'],
+            $validated['company_registration_number'],
+            $validated['company_contact_email'],
+        );
+
+        if ($this->company_logo !== null) {
+            $branding->replaceLogo($this->company_logo);
+            $this->company_logo = null;
+        }
+
+        $this->dispatch('toast', message: __('admin.settings.branding_saved'), type: 'success');
+    }
+
+    public function removeLogo(CompanyBranding $branding): void
+    {
+        $this->authorize('update', Setting::class);
+
+        $branding->removeLogo();
+        $this->company_logo = null;
+
+        $this->dispatch('toast', message: __('admin.settings.branding_logo_removed'), type: 'success');
     }
 
     /**
@@ -541,6 +634,7 @@ class Settings extends Component
             'makers' => $this->makers(),
             'brackets' => $this->brackets(),
             'companyAddresses' => CompanyAddress::query()->orderBy('label')->get(),
+            'logoUrl' => $this->activeSection === 'branding' ? app(CompanyBranding::class)->logoUrl() : null,
         ])->title(__('admin.settings.title'))
             // Wide container so the page frame lines up with the other admin
             // screens (layouts/app.blade.php). Each section's form/table stays

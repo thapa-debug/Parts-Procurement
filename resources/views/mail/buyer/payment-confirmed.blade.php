@@ -14,8 +14,9 @@
 
     Expects: $greeting, $actionText, $actionUrl, $displayableActionUrl (from
     MailMessage), plus $intro, $status, $rows (list of [label, amount]
-    strings, empty for a free order), $total ([label, amount] or null) and
-    $confirmationLine (string or null).
+    strings, empty for a free order), $total ([label, amount] or null),
+    $confirmationLine (string or null) and $receiptUrl (the PDF receipt's
+    download link, or null -- a free order has no receipt).
 
     Lines stay flush-left on purpose: this is markdown, where indentation
     turns text into a code block.
@@ -44,6 +45,10 @@
 | **{{ $cell($total[0]) }}** | **{{ $cell($total[1]) }}** |
 @endif
 </x-mail::table>
+
+@endif
+@if ($receiptUrl !== null)
+[{{ __('notifications.mail.payment_confirmed.receipt_link') }}]({{ $receiptUrl }})
 
 @endif
 @if ($confirmationLine !== null)

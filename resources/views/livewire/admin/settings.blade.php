@@ -649,5 +649,113 @@
                 </form>
             </div>
         @endif
+
+        @if ($activeSection === 'branding')
+            {{-- Company / Branding: the issuer block on the buyer's payment
+            receipt (App\Services\CompanyBranding). --}}
+            <form wire:submit="saveBranding" class="max-w-2xl space-y-8">
+                <div class="space-y-5 rounded-lg border border-line bg-surface p-6 shadow-sm">
+                    <div>
+                        <h2 class="text-base font-semibold text-ink">{{ __('admin.settings.branding_section') }}</h2>
+                        <p class="mt-1 text-xs text-ink-muted">{{ __('admin.settings.branding_help') }}</p>
+                    </div>
+
+                    <div>
+                        <span class="block text-sm font-medium text-ink">{{ __('admin.settings.branding_logo_label') }}</span>
+
+                        <div class="mt-2 flex flex-wrap items-center gap-4">
+                            <div class="flex h-20 w-48 items-center justify-center rounded-md border border-dashed border-line bg-surface-muted p-2">
+                                @if ($company_logo && ! $errors->has('company_logo'))
+                                    <img src="{{ $company_logo->temporaryUrl() }}" alt="{{ __('admin.settings.branding_logo_new') }}" class="max-h-full max-w-full object-contain">
+                                @elseif ($logoUrl)
+                                    <img src="{{ $logoUrl }}" alt="{{ __('admin.settings.branding_logo_current') }}" class="max-h-full max-w-full object-contain">
+                                @else
+                                    <span class="text-xs text-ink-muted">{{ __('admin.settings.branding_logo_none') }}</span>
+                                @endif
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <label for="company_logo" class="cursor-pointer rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition hover:bg-surface-muted">
+                                    {{ $logoUrl ? __('admin.settings.branding_logo_replace') : __('admin.settings.branding_logo_choose') }}
+                                </label>
+                                <input id="company_logo" type="file" wire:model="company_logo" accept="image/png,image/jpeg,image/webp" class="sr-only">
+
+                                @if ($logoUrl)
+                                    <button
+                                        type="button"
+                                        wire:click="removeLogo"
+                                        wire:confirm="{{ __('admin.settings.branding_logo_remove_confirm') }}"
+                                        class="text-sm font-medium text-red-600 hover:text-red-700"
+                                    >
+                                        {{ __('admin.settings.branding_logo_remove') }}
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+
+                        @if ($company_logo && ! $errors->has('company_logo'))
+                            <p class="mt-1.5 text-xs font-medium text-brand-700">{{ __('admin.settings.branding_logo_new') }}</p>
+                        @endif
+                        @error('company_logo')
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                        <p class="mt-1.5 text-xs text-ink-muted">{{ __('admin.settings.branding_logo_help') }}</p>
+                    </div>
+
+                    <div>
+                        <label for="company_name" class="block text-sm font-medium text-ink">
+                            {{ __('admin.settings.branding_name_label') }} <x-required-mark />
+                        </label>
+                        <input id="company_name" type="text" wire:model="company_name" placeholder="{{ __('admin.settings.branding_name_placeholder') }}" class="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                        @error('company_name')
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="company_address" class="block text-sm font-medium text-ink">
+                            {{ __('admin.settings.branding_address_label') }}
+                        </label>
+                        <textarea id="company_address" rows="3" wire:model="company_address" placeholder="{{ __('admin.settings.branding_address_placeholder') }}" class="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"></textarea>
+                        @error('company_address')
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="company_registration_number" class="block text-sm font-medium text-ink">
+                            {{ __('admin.settings.branding_registration_label') }}
+                        </label>
+                        <input id="company_registration_number" type="text" wire:model="company_registration_number" placeholder="{{ __('admin.settings.branding_registration_placeholder') }}" class="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                        @error('company_registration_number')
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                        <p class="mt-1.5 text-xs text-ink-muted">{{ __('admin.settings.branding_registration_help') }}</p>
+                    </div>
+
+                    <div>
+                        <label for="company_contact_email" class="block text-sm font-medium text-ink">
+                            {{ __('admin.settings.branding_contact_email_label') }}
+                        </label>
+                        <input id="company_contact_email" type="email" wire:model="company_contact_email" placeholder="{{ __('admin.settings.branding_contact_email_placeholder') }}" class="mt-1.5 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                        @error('company_contact_email')
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                        <p class="mt-1.5 text-xs text-ink-muted">{{ __('admin.settings.branding_contact_email_help') }}</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <button
+                        type="submit"
+                        class="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        wire:loading.attr="disabled"
+                        wire:target="saveBranding,company_logo"
+                    >
+                        {{ __('admin.settings.save_button') }}
+                    </button>
+                </div>
+            </form>
+        @endif
     </div>
 </div>

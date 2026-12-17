@@ -225,6 +225,7 @@ return [
             'intro' => 'Thank you -- we have received your payment for :request_code. We will now place the order for your part and keep you updated.',
             'status' => 'Payment confirmed',
             'action' => 'View your order',
+            'receipt_link' => 'Download your receipt (PDF)',
         ],
 
         'payment_confirmed_free' => [
