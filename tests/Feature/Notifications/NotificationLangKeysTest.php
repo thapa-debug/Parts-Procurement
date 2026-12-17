@@ -69,7 +69,9 @@ it('renders every payment-confirmed variant with real text', function (string $n
 
     expect($data['type'])->toBe($expectedType);
 
-    expectFullyTranslated($notification->toMail($user)->toArray(), $data);
+    $mail = $notification->toMail($user);
+
+    expectFullyTranslated($mail->toArray(), $data, renderedMailText($mail));
 })->with([
     'buyer, paid' => [PaymentConfirmedNotification::class, 'buyer', [], 'payment_confirmed'],
     'buyer, free' => [PaymentConfirmedNotification::class, 'buyer', ['is_free' => true], 'payment_confirmed_free'],

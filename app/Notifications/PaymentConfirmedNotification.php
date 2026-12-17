@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\PartRequest;
 use App\Models\Payment;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -21,10 +22,11 @@ use Illuminate\Notifications\Notification;
  * (ConfirmStripePaymentAction, webhook-only), and a 無償 free order
  * (ConfirmFreeOrderAction, ¥0).
  *
- * Isolation (CLAUDE.md §4): buyer-facing, so only the buyer's own amount
- * (what they paid, or nothing for a free order) and their own request code
- * are included -- no vendor identity, no cost_price, nothing about who
- * will fulfil the order.
+ * Isolation (CLAUDE.md §4): buyer-facing, so only the buyer's own figures
+ * (part price, shipping and the amount paid -- or nothing for a free order)
+ * and their own request code are included -- no vendor identity, no
+ * cost_price, nothing about who will fulfil the order. toMail() renders
+ * mail/buyer/payment-confirmed with those figures as plain strings.
  *
  * `type` (and which `notifications.mail.*` copy toMail() uses) branches on
  * $partRequest->is_free rather than one type string trying to read
@@ -82,23 +84,61 @@ class PaymentConfirmedNotification extends Notification implements ShouldQueue
         $requestCode = $partRequest->request_code;
         $url = route('buyer.requests.show', $partRequest->id);
 
+        // Free order: no payment amounts at all -- a confirmation line, never
+        // a ¥0 table.
         if ($partRequest->is_free) {
             return (new MailMessage)
                 ->subject(__('notifications.mail.payment_confirmed_free.subject', ['request_code' => $requestCode]))
                 ->greeting(__('notifications.mail.payment_confirmed_free.title', ['request_code' => $requestCode]))
-                ->line(__('notifications.mail.payment_confirmed_free.line', ['request_code' => $requestCode]))
                 ->action(__('notifications.mail.payment_confirmed_free.action'), $url)
-                ->line(__('notifications.mail.no_reply_notice'));
+                ->markdown('mail.buyer.payment-confirmed', [
+                    'intro' => __('notifications.mail.payment_confirmed_free.intro', ['request_code' => $requestCode]),
+                    'status' => __('notifications.mail.payment_confirmed_free.status'),
+                    'rows' => [],
+                    'total' => null,
+                    'confirmationLine' => __('notifications.mail.payment_confirmed_free.line', ['request_code' => $requestCode]),
+                ]);
         }
 
         return (new MailMessage)
             ->subject(__('notifications.mail.payment_confirmed.subject', ['request_code' => $requestCode]))
             ->greeting(__('notifications.mail.payment_confirmed.title', ['request_code' => $requestCode]))
-            ->line(__('notifications.mail.payment_confirmed.line', [
-                'request_code' => $requestCode,
-                'amount' => number_format($this->payment->amount),
-            ]))
             ->action(__('notifications.mail.payment_confirmed.action'), $url)
-            ->line(__('notifications.mail.no_reply_notice'));
+            ->markdown('mail.buyer.payment-confirmed', [
+                'intro' => __('notifications.mail.payment_confirmed.intro', ['request_code' => $requestCode]),
+                'status' => __('notifications.mail.payment_confirmed.status'),
+                'rows' => $this->buyerSummaryRows($partRequest),
+                'total' => [__('notifications.payment_table.total'), self::yen($this->payment->amount)],
+                'confirmationLine' => null,
+            ]);
+    }
+
+    /**
+     * The buyer's own figures only: the snapshotted buyer_price and
+     * shipping_fee (CLAUDE.md §6.2) -- never cost_price, the rate/margin, or
+     * anything about the vendor. The total row is the amount actually paid
+     * (the Payment row), added by toMail().
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private function buyerSummaryRows(PartRequest $partRequest): array
+    {
+        $rows = [[__('notifications.payment_table.part_price'), self::yen((int) $partRequest->buyer_price)]];
+
+        if ($partRequest->shipping_fee !== null) {
+            $rows[] = [
+                $partRequest->shipping_method !== null
+                    ? __('notifications.payment_table.shipping_with_method', ['method' => __('enums.shipping_method.'.$partRequest->shipping_method->value)])
+                    : __('notifications.payment_table.shipping'),
+                self::yen((int) $partRequest->shipping_fee),
+            ];
+        }
+
+        return $rows;
+    }
+
+    private static function yen(int $amount): string
+    {
+        return '¥'.number_format($amount);
     }
 }

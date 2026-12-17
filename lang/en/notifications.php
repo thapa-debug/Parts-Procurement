@@ -58,6 +58,18 @@ return [
         'no_grade' => '—',
     ],
 
+    // Summary table of the buyer payment-confirmed email
+    // (resources/views/mail/buyer/payment-confirmed.blade.php). Buyer figures
+    // only -- the snapshotted buyer_price, shipping_fee and the amount paid.
+    'payment_table' => [
+        'item' => 'Item',
+        'amount' => 'Amount',
+        'part_price' => 'Part price',
+        'shipping' => 'Shipping',
+        'shipping_with_method' => 'Shipping (:method)',
+        'total' => 'Total paid',
+    ],
+
     // Phase 3 Slice 2: email copy for each Notification class's toMail().
     // One subject/line/action per event, in the same shape/order every
     // time -- deliberately no reply-to-email framing (no_reply_notice
@@ -156,13 +168,16 @@ return [
         'payment_confirmed' => [
             'title' => 'Payment confirmed — :request_code',
             'subject' => 'Your payment for :request_code is confirmed',
-            'line' => 'Your payment for :request_code is confirmed (¥:amount) -- your order is being processed.',
+            'intro' => 'Thank you -- we have received your payment for :request_code. We will now place the order for your part and keep you updated.',
+            'status' => 'Payment confirmed',
             'action' => 'View your order',
         ],
 
         'payment_confirmed_free' => [
             'title' => 'Order confirmed — :request_code',
             'subject' => 'Your free (無償) order for :request_code is confirmed',
+            'intro' => 'Thank you -- your order :request_code is going ahead.',
+            'status' => 'Free order confirmed',
             'line' => 'Your free (無償) order for :request_code is confirmed -- no payment was required. Your order is being processed.',
             'action' => 'View your order',
         ],

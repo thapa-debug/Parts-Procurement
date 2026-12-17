@@ -11,6 +11,7 @@ use App\Actions\SubmitVendorResponseAction;
 use App\Enums\PartType;
 use App\Enums\QualityRank;
 use App\Enums\RequestStatus;
+use App\Enums\ShippingMethod;
 use App\Models\BuyerProfile;
 use App\Models\Country;
 use App\Models\Maker;
@@ -367,15 +368,26 @@ it('tells every admin, and only admins, when a buyer submits a new request', fun
 // those three call sites, so isolation/copy is proven once, independent
 // of which path reached "confirmed".
 
-it('tells only the buyer their payment is confirmed, with their own amount and no vendor data', function () {
+it('tells only the buyer their payment is confirmed, with their own figures and no cost, margin or vendor data', function () {
     Notification::fake();
 
     $buyer = BuyerProfile::factory()->create();
-    $request = PartRequest::factory()->for($buyer, 'buyer')->create(['status' => RequestStatus::Paid, 'is_free' => false]);
-    $vendor = VendorProfile::factory()->create(['company_name' => 'Secret Vendor Co']);
+    $vendor = VendorProfile::factory()->create(['company_name' => 'Secret Vendor Co', 'contact_person' => 'Secret Contact Person']);
+    // cost 45,000 at 20% -> margin 9,000 -> buyer price 54,000; + 8,000 shipping = 62,000 paid.
+    $request = PartRequest::factory()->for($buyer, 'buyer')->create([
+        'status' => RequestStatus::Paid,
+        'is_free' => false,
+        'confirmed_vendor_id' => $vendor->id,
+        'cost_price' => 45_000,
+        'applied_rate' => 20,
+        'applied_min_fee' => 2_000,
+        'buyer_price' => 54_000,
+        'shipping_method' => ShippingMethod::Standard,
+        'shipping_fee' => 8_000,
+    ]);
     $payment = Payment::factory()->confirmed()->create([
         'part_request_id' => $request->id,
-        'amount' => 54_000,
+        'amount' => 62_000,
         'gateway' => 'stripe',
     ]);
 
@@ -389,26 +401,39 @@ it('tells only the buyer their payment is confirmed, with their own amount and n
         expect($data['type'])->toBe('payment_confirmed')
             ->and($data['request_id'])->toBe($request->id)
             ->and($data['request_code'])->toBe($request->request_code)
-            ->and($data['amount'])->toBe(54_000)
+            ->and($data['amount'])->toBe(62_000)
             ->and($data['url'])->toBe(route('buyer.requests.show', $request));
 
         $encodedData = json_encode($data);
         expect($encodedData)->not->toContain('Secret Vendor Co');
 
+        // The fully rendered email: subject + every byte of HTML.
         $mail = $notification->toMail($buyer->user);
-        $encodedMail = json_encode([$mail->subject, $mail->introLines, $mail->outroLines, $mail->actionText, $mail->actionUrl]);
+        $rendered = $mail->subject.(string) $mail->render();
 
         expect($mail->actionUrl)->toBe(route('buyer.requests.show', $request))
-            ->and($encodedMail)->toContain('54,000')
-            ->and($encodedMail)->not->toContain('Secret Vendor Co');
+            ->and($mail->viewData['rows'])->toBe([
+                [__('notifications.payment_table.part_price'), '¥54,000'],
+                [__('notifications.payment_table.shipping_with_method', ['method' => __('enums.shipping_method.standard')]), '¥8,000'],
+            ])
+            ->and($mail->viewData['total'])->toBe([__('notifications.payment_table.total'), '¥62,000'])
+            ->and($rendered)->toContain('¥54,000')
+            ->and($rendered)->toContain('¥8,000')
+            ->and($rendered)->toContain('¥62,000')
+            ->and($rendered)->toContain(e(__('notifications.mail.payment_confirmed.status')));
+
+        foreach (['Secret Vendor Co', 'Secret Contact Person', '45,000', '45000', '9,000', '9000'] as $forbidden) {
+            expect($rendered)->not->toContain($forbidden);
+        }
 
         // Regression guard: every :placeholder in the lang string must
         // actually be replaced with real data, never left as a literal
         // token in the rendered subject/body.
         expect($mail->subject)->toContain($request->request_code)
-            ->and($encodedMail)->not->toContain(':request_code')
-            ->and($encodedMail)->not->toContain(':amount')
-            ->and($encodedMail)->not->toContain(':buyer_company_name');
+            ->and($rendered)->not->toContain(':request_code')
+            ->and($rendered)->not->toContain(':amount')
+            ->and($rendered)->not->toContain(':method')
+            ->and($rendered)->not->toContain(':buyer_company_name');
 
         return true;
     });
@@ -438,13 +463,18 @@ it('tells the buyer their free (無償) order is confirmed, distinctly worded fr
             ->and($data['request_id'])->toBe($request->id)
             ->and($data['amount'])->toBe(0);
 
-        // json_encode() would escape 無償 to \uXXXX by default, so this
-        // checks the mail's own string properties directly instead.
+        // The fully rendered email: a confirmation line, and no payment
+        // amounts at all -- never an awkward ¥0 table.
         $mail = $notification->toMail($buyer->user);
-        $mailText = implode(' ', [$mail->subject, ...$mail->introLines, ...$mail->outroLines]);
+        $mailText = $mail->subject.(string) $mail->render();
 
         expect($mailText)->toContain('無償')
-            ->and($mailText)->toContain('no payment was required');
+            ->and($mailText)->toContain('no payment was required')
+            ->and($mailText)->toContain(e(__('notifications.mail.payment_confirmed_free.status')))
+            ->and($mail->viewData['rows'])->toBe([])
+            ->and($mailText)->not->toContain('¥')
+            ->and($mailText)->not->toContain(e(__('notifications.payment_table.total')))
+            ->and($mailText)->not->toContain('class="table"');
 
         // Regression guard: every :placeholder in the lang string must
         // actually be replaced with real data, never left as a literal
