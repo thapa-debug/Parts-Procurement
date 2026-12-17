@@ -15,10 +15,10 @@
     <h1 class="text-2xl font-[650] tracking-[-0.02em] text-ink">{{ __('vendor.inbox.heading') }}</h1>
     <p class="mt-1 text-sm text-ink-muted">{{ $subline }}</p>
 
-    {{-- Ready to ship: orders confirmed to THIS vendor, as compact rows.
-    Where to deliver and the next steps are on the request page ("View
-    order"). No ship-by / record-shipment / packing-slip yet -- those come
-    with the shipment feature (Phase 5). --}}
+    {{-- Ready to ship: orders confirmed to THIS vendor and still waiting on
+    them (ordered_to_vendor), as compact rows. Where to deliver, and the
+    "mark as shipped / handed over" form, are on the request page ("View
+    order"). --}}
     @if ($confirmed->isNotEmpty())
         <section class="mt-6 overflow-hidden rounded-card border border-success/30 bg-surface">
             <div class="border-b border-success/20 bg-[#f2faf5] px-5 py-3.5">
@@ -52,6 +52,39 @@
                         </p>
                         <div class="md:text-right">
                             <x-ui.button :href="route('vendor.inbox.show', $request)">{{ __('vendor.inbox.view_order_link') }} &rarr;</x-ui.button>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    {{-- Shipped · awaiting receipt: Leg 1 done (in_transit_to_us /
+    at_warehouse). Read-only -- the badge is the vendor's own status label
+    (発送済み / 入荷済み); nothing to do here. --}}
+    @if ($shipped->isNotEmpty())
+        <section class="mt-6 overflow-hidden rounded-card border border-line bg-surface">
+            <div class="border-b border-line-soft bg-[#fafbfc] px-5 py-3.5">
+                <h2 class="flex items-center gap-2 text-[15px] font-semibold text-ink">
+                    {{ __('vendor.inbox.shipped_section') }}
+                    <span class="rounded-full bg-canvas px-2 py-0.5 text-xs font-semibold text-ink-muted">{{ $shipped->count() }}</span>
+                </h2>
+                <p class="mt-0.5 text-[13px] text-ink-muted">{{ __('vendor.inbox.shipped_help') }}</p>
+            </div>
+
+            <ul class="divide-y divide-line-soft">
+                @foreach ($shipped as $request)
+                    <li wire:key="shipped-{{ $request->id }}" class="space-y-2 px-5 py-3.5 text-sm md:grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,2.3fr)_170px] md:items-center md:gap-4 md:space-y-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <x-ui.status-pill :status="$request->getAttribute('my_order_status')" audience="vendor" />
+                            <span class="font-mono text-[13px] font-semibold text-ink">{{ $request->request_code }}</span>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="truncate text-ink">{{ $request->part_name }}</p>
+                            <p class="truncate text-xs text-ink-muted">{{ $request->maker->name }} {{ $request->car_model }}</p>
+                        </div>
+                        <div class="md:text-right">
+                            <a href="{{ route('vendor.inbox.show', $request) }}" class="text-sm font-semibold text-brand hover:underline">{{ __('vendor.inbox.view_order_link') }} &rarr;</a>
                         </div>
                     </li>
                 @endforeach

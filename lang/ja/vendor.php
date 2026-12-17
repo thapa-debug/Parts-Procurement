@@ -17,6 +17,8 @@ return [
         'confirmed_help' => '以下のご注文は、お見積もりが採用され発注が確定しています。部品の納品と、請求書のご送付をお願いいたします。',
         'confirmed_badge' => '発注確定',
         'confirmed_hint' => '部品を納品のうえ、請求書をお送りください。',
+        'shipped_section' => '発送済み・入荷待ち',
+        'shipped_help' => '弊社宛てに発送済みのご注文です。ご対応は不要です。到着後「入荷済み」と表示されます。',
     ],
 
     'request_response' => [

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\RequestStatus;
 use App\Livewire\Vendor\Inbox;
 use App\Models\BuyerProfile;
 use App\Models\PartRequest;
@@ -248,4 +249,89 @@ it('never shows another invited vendor the confirmed order\'s pay', function () 
             ->assertDontSee(number_format($winnerCost))
             ->assertDontSee('Chiba yard');
     }
+});
+
+// --- shipped orders leave "Ready to ship" (Phase 5 Leg 1) ---------------------------
+
+it('moves a shipped order out of "Ready to ship" into the read-only shipped group', function (RequestStatus $status, string $badge) {
+    [$request, $confirmedUser] = confirmedOrderWithTwoVendors();
+    $request->update(['status' => $status]);
+    $myCost = VendorResponse::query()->where('part_request_id', $request->id)
+        ->where('vendor_id', $confirmedUser->vendorProfile->id)->value('cost_price');
+
+    $component = Livewire::actingAs($confirmedUser)->test(Inbox::class)
+        ->assertDontSee(__('vendor.inbox.confirmed_section'))
+        ->assertDontSee(__('vendor.inbox.confirmed_badge'))
+        ->assertSeeInOrder([
+            __('vendor.inbox.shipped_section'),
+            __($badge),
+            $request->request_code,
+            $request->part_name,
+            __('vendor.inbox.view_order_link'),
+        ])
+        ->assertSee(route('vendor.inbox.show', $request))
+        // Read-only: no pay figure, no actions.
+        ->assertDontSee(__('vendor.inbox.paid_amount', ['amount' => number_format($myCost)]))
+        ->assertDontSee(__('vendor.request_response.ship.form_heading'))
+        // Not counted as waiting on the vendor any more.
+        ->assertDontSee(trans_choice('vendor.inbox.subline_confirmed', 1));
+
+    // ... and not repeated under Replied.
+    expect($component->viewData('responded')->pluck('id')->all())->not->toContain($request->id);
+})->with([
+    'in transit to us' => [RequestStatus::InTransitToUs, 'statuses.vendor.in_transit_to_us'],
+    'at warehouse' => [RequestStatus::AtWarehouse, 'statuses.vendor.at_warehouse'],
+]);
+
+it('keeps an order waiting on the vendor in "Ready to ship" only', function () {
+    [$request, $confirmedUser] = confirmedOrderWithTwoVendors();
+
+    Livewire::actingAs($confirmedUser)->test(Inbox::class)
+        ->assertSee(__('vendor.inbox.confirmed_section'))
+        ->assertSee($request->request_code)
+        ->assertDontSee(__('vendor.inbox.shipped_section'));
+});
+
+it('splits several confirmed orders by status', function () {
+    [$ready, $confirmedUser] = confirmedOrderWithTwoVendors();
+    $vendorProfile = $confirmedUser->vendorProfile;
+    $shipped = PartRequest::factory()->create([
+        'status' => RequestStatus::InTransitToUs,
+        'confirmed_vendor_id' => $vendorProfile->id,
+    ]);
+    $shipped->vendors()->attach($vendorProfile->id, ['invited_at' => now()]);
+    VendorResponse::factory()->create(['part_request_id' => $shipped->id, 'vendor_id' => $vendorProfile->id]);
+
+    $component = Livewire::actingAs($confirmedUser)->test(Inbox::class);
+
+    expect($component->viewData('confirmed')->pluck('id')->all())->toBe([$ready->id])
+        ->and($component->viewData('shipped')->pluck('id')->all())->toBe([$shipped->id])
+        ->and($component->viewData('responded')->pluck('id')->all())->toBe([]);
+});
+
+it('never shows another invited vendor the shipped group or the order\'s status', function () {
+    [$request, , $otherUser] = confirmedOrderWithTwoVendors();
+    $request->update(['status' => RequestStatus::InTransitToUs]);
+
+    $component = Livewire::actingAs($otherUser)->test(Inbox::class)
+        ->assertDontSee(__('vendor.inbox.shipped_section'))
+        ->assertDontSee(__('statuses.vendor.in_transit_to_us'));
+
+    $row = $component->viewData('responded')->firstWhere('id', $request->id);
+    expect($row->getAttribute('my_order_status'))->toBeNull()
+        ->and($row->getAttributes())->not->toHaveKey('status')
+        ->and($row->getAttributes())->not->toHaveKey('confirmed_vendor_id');
+});
+
+it('never shows the buyer alongside a shipped order', function () {
+    [$request, $confirmedUser] = confirmedOrderWithTwoVendors();
+    $request->update(['status' => RequestStatus::InTransitToUs]);
+
+    $component = Livewire::actingAs($confirmedUser)->test(Inbox::class);
+    $out = $component->html().json_encode($component->snapshot);
+
+    foreach (['Secret Buyer Co', 'Buyer Recipient Person', '42 Buyer Street'] as $secret) {
+        expect($out)->not->toContain($secret);
+    }
+    expect($component->viewData('shipped')->first()->getAttributes())->not->toHaveKey('buyer_id');
 });

@@ -23,6 +23,8 @@ return [
         'confirmed_help' => 'Your quote was selected for these. Please deliver the part and send us your invoice.',
         'confirmed_badge' => 'Order confirmed',
         'confirmed_hint' => 'Deliver the part, then send your invoice.',
+        'shipped_section' => 'Shipped · awaiting receipt',
+        'shipped_help' => 'You\'ve sent these to us -- nothing more to do. Each one shows "Received by Heiwa" once it arrives.',
 
         'column_inquiry' => 'Inquiry',
         'column_received' => 'Received',

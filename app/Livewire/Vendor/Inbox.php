@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Vendor;
 
+use App\Enums\RequestStatus;
 use App\Models\PartRequest;
 use App\Models\User;
 use App\Models\VendorProfile;
@@ -33,8 +34,9 @@ class Inbox extends Component
         $vendorProfile = $user->vendorProfile;
         // Explicit select -- vin is the chassis number the vendor already
         // sees on the request page; it keeps buyer_id and every other admin-only
-        // column (status, snapshotted price fields, etc.) out of this
-        // vendor-facing list entirely, not just out of the rendered HTML.
+        // column (snapshotted price fields, etc.) out of this vendor-facing
+        // list entirely, not just out of the rendered HTML. Status is only
+        // read back for orders confirmed to this vendor (my_order_status).
         $invited = PartRequest::query()
             ->select(['id', 'request_code', 'part_type', 'maker_id', 'car_model', 'vin', 'oem_part_number', 'part_name', 'created_at'])
             ->with('maker')
@@ -45,20 +47,36 @@ class Inbox extends Component
             // vendor who wasn't chosen, is another vendor's id) never leaves
             // the database.
             ->selectRaw('confirmed_vendor_id = ? as confirmed_to_me', [$vendorProfile->id])
-            ->withCasts(['confirmed_to_me' => 'boolean'])
+            // The status, but only of an order confirmed to THIS vendor --
+            // null on every other row, so another request's progress (or a
+            // request this vendor lost) never leaves the database either.
+            ->selectRaw('case when confirmed_vendor_id = ? then status end as my_order_status', [$vendorProfile->id])
+            ->withCasts(['confirmed_to_me' => 'boolean', 'my_order_status' => RequestStatus::class])
             ->orderByDesc('created_at')
             ->get();
 
         $confirmed = $invited->filter(fn (PartRequest $request) => (bool) $request->getAttribute('confirmed_to_me'));
+
+        // Ready to ship: still waiting on this vendor (Leg 1 not done).
+        // Shipped · awaiting receipt: Leg 1 done, until Heiwa ships the part
+        // on to the buyer -- after that (Leg 2) the vendor isn't involved
+        // and the order is simply one of their replies.
+        $readyToShip = $confirmed->filter(fn (PartRequest $request) => $request->getAttribute('my_order_status') === RequestStatus::OrderedToVendor);
+        $shipped = $confirmed->filter(fn (PartRequest $request) => in_array(
+            $request->getAttribute('my_order_status'),
+            [RequestStatus::InTransitToUs, RequestStatus::AtWarehouse],
+            true,
+        ));
         $pending = $invited->where('responded', false)->values();
 
         return view('livewire.vendor.inbox', [
-            'confirmed' => $confirmed->values(),
-            'myCosts' => $this->myCosts($vendorProfile, $confirmed->modelKeys()),
+            'confirmed' => $readyToShip->values(),
+            'shipped' => $shipped->values(),
+            'myCosts' => $this->myCosts($vendorProfile, $readyToShip->modelKeys()),
             'pending' => $pending,
-            'responded' => $invited->where('responded', true)->diff($confirmed)->values(),
+            'responded' => $invited->where('responded', true)->diff($readyToShip)->diff($shipped)->values(),
             'activeTab' => in_array($this->tab, ['awaiting', 'replied'], true) ? $this->tab : 'awaiting',
-            'subline' => $this->subline($confirmed->count(), $pending->count()),
+            'subline' => $this->subline($readyToShip->count(), $pending->count()),
         ])->title(__('vendor.inbox.title'));
     }
 

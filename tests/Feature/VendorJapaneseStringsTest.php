@@ -12,6 +12,8 @@ it('has a Japanese draft for every confirmed-order string a vendor sees', functi
     'vendor.inbox.confirmed_help',
     'vendor.inbox.confirmed_badge',
     'vendor.inbox.confirmed_hint',
+    'vendor.inbox.shipped_section',
+    'vendor.inbox.shipped_help',
     'vendor.request_response.confirmed_badge',
     'vendor.request_response.confirmed_heading',
     'vendor.request_response.confirmed_help',
