@@ -23,6 +23,11 @@ use App\Enums\RequestStatus;
 | admin_url_label: the admin label for a URL-sourced request (no vendor),
 | shown by <x-ui.status-pill url-sourced> and the request stepper.
 |
+| audience_colors: optional per-audience bg/fg/dot overriding the colours
+| above for that audience only. The colour meanings above are the admin's
+| (warm = "admin must act" means nothing to a buyer), so a status whose
+| default colour would read wrongly to another party overrides it here.
+|
 | 'derived' => true marks a DISPLAY-ONLY entry: never a DB value, never a
 | RequestStatus case, never stored -- only ever chosen by a display rule.
 |
@@ -35,6 +40,11 @@ return [
         'buyer_label' => 'statuses.buyer.new',
         'vendor_label' => null,
         'bg' => '#fff3d6', 'fg' => '#8a4b00', 'dot' => '#e08a00',   // warm
+        // To the buyer, "Received" just means we have it -- neutral
+        // slate, not the admin's "act now" warm.
+        'audience_colors' => [
+            'buyer' => ['bg' => '#eef0f3', 'fg' => '#374151', 'dot' => '#8b95a3'],   // slate
+        ],
     ],
 
     RequestStatus::VendorInquiry->value => [
@@ -75,6 +85,11 @@ return [
         'buyer_label' => 'statuses.buyer.paid',
         'vendor_label' => null,
         'bg' => '#ffe8d9', 'fg' => '#9a3412', 'dot' => '#ea580c',   // warm
+        // To the buyer, paid is done -- green, matching the "Payment
+        // confirmed" banner, not the admin's "act now" warm.
+        'audience_colors' => [
+            'buyer' => ['bg' => '#e2f4e8', 'fg' => '#17603a', 'dot' => '#22a35a'],   // green
+        ],
     ],
 
     RequestStatus::OrderedToVendor->value => [

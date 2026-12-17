@@ -134,6 +134,7 @@ class RequestDetail extends Component
             ->findOrFail($this->partRequestId);
 
         $options = $this->presentedQuoteOptions($selectedResponseId);
+        $paymentConfirmed = $partRequest->hasConfirmedPayment();
 
         return view('livewire.buyer.request-detail', [
             'partRequest' => $partRequest,
@@ -147,7 +148,14 @@ class RequestDetail extends Component
             'hasSingleQuote' => $internal->is_url_sourced && $internal->buyer_price !== null,
             // "Paid" badge on the chosen quote: a genuinely confirmed
             // payment, never just the selection or a started checkout.
-            'paymentConfirmed' => $partRequest->hasConfirmedPayment(),
+            'paymentConfirmed' => $paymentConfirmed,
+            // "Price excludes shipping -- shown before you pay": only true
+            // while there's still something to pay for. Never on a free
+            // order -- the request's own flag once selected, the presented
+            // options' before that (a request never mixes free and paid).
+            'showShippingNote' => ! $paymentConfirmed
+                && ! $partRequest->is_free
+                && ! collect($options)->contains('is_free', true),
             // The "Complete payment" entry point: shown exactly when the
             // checkout page would show its resume form (same condition as
             // Checkout::render()'s $canResumePayment).

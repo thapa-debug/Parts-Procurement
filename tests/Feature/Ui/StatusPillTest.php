@@ -69,6 +69,44 @@ it('uses the URL-sourced override for the admin only', function () {
         ->and($buyer)->not->toContain(__('statuses.admin_url.ordered_to_vendor'));
 });
 
+it('shows the buyer "paid" in success green, while the admin keeps the warm "act now" colour', function () {
+    $render = fn (string $audience) => Blade::render(
+        '<x-ui.status-pill status="paid" :audience="$audience" />',
+        ['audience' => $audience],
+    );
+
+    expect($render('buyer'))->toContain('background: #e2f4e8; color: #17603a')
+        ->toContain('background: #22a35a')
+        ->not->toContain('#ffe8d9')
+        ->and($render('admin'))->toContain('background: #ffe8d9; color: #9a3412')
+        ->toContain('background: #ea580c');
+});
+
+it('shows the buyer "new" in neutral slate, while the admin keeps the warm "act now" colour', function () {
+    $render = fn (string $audience) => Blade::render(
+        '<x-ui.status-pill status="new" :audience="$audience" />',
+        ['audience' => $audience],
+    );
+
+    expect($render('buyer'))->toContain('background: #eef0f3; color: #374151')
+        ->toContain('background: #8b95a3')
+        ->not->toContain('#fff3d6')
+        ->and($render('admin'))->toContain('background: #fff3d6; color: #8a4b00')
+        ->toContain('background: #e08a00');
+});
+
+it('only overrides colours for a known audience, with full valid colours', function () {
+    foreach (config('statuses') as $key => $entry) {
+        foreach ($entry['audience_colors'] ?? [] as $audience => $colors) {
+            expect($audience)->toBeIn(['admin', 'buyer', 'vendor'], "Unknown audience [{$audience}] on [{$key}]");
+
+            foreach (['bg', 'fg', 'dot'] as $field) {
+                expect($colors[$field] ?? null)->toMatch('/^#[0-9a-f]{6}$/', "Bad {$field} for {$audience} on [{$key}]");
+            }
+        }
+    }
+});
+
 it('renders a rank chip for every quality rank', function (QualityRank $rank) {
     expect(Blade::render('<x-ui.rank-chip :rank="$rank" />', ['rank' => $rank]))
         ->toContain(strtoupper($rank->value))

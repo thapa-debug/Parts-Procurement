@@ -754,3 +754,53 @@ it('shows no checkout bar before the buyer has picked an option', function () {
         ->assertDontSee(__('buyer.request_detail.selection_label'))
         ->assertDontSee(__('buyer.request_detail.checkout_button'));
 });
+
+// --- "Price excludes shipping" note --------------------------------------
+
+it('shows the "price excludes shipping" note only while the chosen quote is still to be paid', function (RequestStatus $status, ?PaymentStatus $paymentStatus, bool $shown) {
+    [$request, $owner] = selectedQuoteRequest($status, $paymentStatus);
+
+    $component = Livewire::actingAs($owner)->test(RequestDetail::class, ['partRequest' => $request]);
+
+    $shown
+        ? $component->assertSee(__('buyer.request_detail.quote_price_excludes_shipping'))
+        : $component->assertDontSee(__('buyer.request_detail.quote_price_excludes_shipping'));
+})->with([
+    'selected, not paid' => [RequestStatus::Quoted, null, true],
+    'awaiting payment' => [RequestStatus::AwaitingPayment, PaymentStatus::Pending, true],
+    'paid' => [RequestStatus::Paid, PaymentStatus::Confirmed, false],
+    'shipped' => [RequestStatus::Shipped, PaymentStatus::Confirmed, false],
+]);
+
+it('never shows the "price excludes shipping" note on a free order -- before selecting or once confirmed', function () {
+    $owner = User::factory()->buyer()->create();
+    $ownerProfile = BuyerProfile::factory()->for($owner)->create();
+    $request = PartRequest::factory()->for($ownerProfile, 'buyer')->create(['status' => RequestStatus::VendorInquiry]);
+    $response = VendorResponse::factory()->create([
+        'part_request_id' => $request->id,
+        'vendor_id' => VendorProfile::factory()->create()->id,
+    ]);
+    app(PresentQuoteAction::class)->execute($request, $response, isFree: true);
+
+    // Presented free, not selected yet.
+    Livewire::actingAs($owner)
+        ->test(RequestDetail::class, ['partRequest' => $request->fresh()])
+        ->assertSee(__('buyer.request_detail.select_quote_button'))
+        ->assertDontSee(__('buyer.request_detail.quote_price_excludes_shipping'));
+
+    // Confirmed free order.
+    [$confirmed, $confirmedOwner] = selectedQuoteRequest(RequestStatus::Paid, PaymentStatus::Confirmed, isFree: true);
+
+    Livewire::actingAs($confirmedOwner)
+        ->test(RequestDetail::class, ['partRequest' => $confirmed])
+        ->assertDontSee(__('buyer.request_detail.quote_price_excludes_shipping'));
+});
+
+it('renders the weight with a single space, outside the monospace font', function () {
+    [$request, $owner] = selectedQuoteRequest(RequestStatus::Quoted, null);
+    VendorResponse::query()->whereKey($request->selected_response_id)->update(['weight_kg' => 6]);
+
+    Livewire::actingAs($owner)
+        ->test(RequestDetail::class, ['partRequest' => $request])
+        ->assertSeeHtml('<dd class="font-medium text-ink">6 kg</dd>');
+});

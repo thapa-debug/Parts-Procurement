@@ -197,7 +197,9 @@
                                     @if ($option['weight_kg'] !== null)
                                         <div class="flex gap-1.5">
                                             <dt class="text-ink-muted">{{ __('buyer.request_detail.quote_weight') }}</dt>
-                                            <dd class="font-mono font-medium text-ink">{{ __('buyer.request_detail.quote_weight_value', ['kg' => rtrim(rtrim($option['weight_kg'], '0'), '.')]) }}</dd>
+                                            {{-- Not font-mono: a monospace space is a full
+                                            character wide, so "6 kg" read as "6  kg". --}}
+                                            <dd class="font-medium text-ink">{{ __('buyer.request_detail.quote_weight_value', ['kg' => rtrim(rtrim($option['weight_kg'], '0'), '.')]) }}</dd>
                                         </div>
                                     @endif
                                 </dl>
@@ -234,7 +236,9 @@
                 </div>
             @endif
 
-            <p class="mt-4 max-w-md text-xs text-ink-faint">{{ __('buyer.request_detail.quote_price_excludes_shipping') }}</p>
+            @if ($showShippingNote)
+                <p class="mt-4 max-w-md text-xs text-ink-faint">{{ __('buyer.request_detail.quote_price_excludes_shipping') }}</p>
+            @endif
         @else
             {{-- Empty state (§3.9). --}}
             <div class="mt-4 flex flex-col items-center rounded-card border border-dashed border-line-input bg-surface px-6 py-10 text-center">
