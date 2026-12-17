@@ -25,6 +25,7 @@ use App\Models\Country;
 use App\Models\PartRequest;
 use App\Models\Payment;
 use App\Models\User;
+use App\Models\VendorResponse;
 use App\Payments\PaymentGateway;
 use App\Services\ShippingFeeService;
 use Illuminate\Contracts\View\View;
@@ -567,7 +568,7 @@ class Checkout extends Component
         // price columns a buyer is ever allowed to see.
         $partRequest = PartRequest::query()
             ->select([
-                'id', 'request_code', 'status', 'buyer_price', 'shipping_fee', 'shipping_method', 'is_free',
+                'id', 'request_code', 'part_name', 'status', 'buyer_price', 'shipping_fee', 'shipping_method', 'is_free',
                 // The buyer's own snapshotted address -- shown read-only
                 // on the resume form (it's fixed once checkout started).
                 'shipping_recipient_name', 'shipping_postal_code', 'shipping_country',
@@ -588,6 +589,14 @@ class Checkout extends Component
             && $partRequest->hasResumablePayment()
             && ! in_array($this->reconciliation, [PaymentReconciliation::Processing->value, PaymentReconciliation::AmountMismatch->value], true);
 
+        // The order-summary item: the chosen option's first photo and
+        // grade, as plain values -- never the VendorResponse itself, and
+        // never its id (same isolation discipline as RequestDetail). A
+        // reference-URL request has no selected response: no photo, no grade.
+        $selectedResponse = $eligibility->selected_response_id === null
+            ? null
+            : VendorResponse::query()->select(['id', 'quality_rank'])->with('photos')->find($eligibility->selected_response_id);
+
         $shippingFees = $isEligible && ! $partRequest->is_free ? $this->shippingFees() : [];
         $chosenMethod = ShippingMethod::tryFrom($this->shippingMethod) ?? ShippingMethod::Standard;
 
@@ -601,6 +610,8 @@ class Checkout extends Component
             'shippingFees' => $shippingFees,
             'chosenShippingFee' => $shippingFees[$chosenMethod->value] ?? null,
             'checkoutTotal' => isset($shippingFees[$chosenMethod->value]) ? $partRequest->buyer_price + $shippingFees[$chosenMethod->value] : null,
+            'partThumbnail' => $selectedResponse?->photos->first()?->url(),
+            'partRank' => $selectedResponse?->quality_rank,
             'addresses' => $this->addresses(),
             'countryOptions' => Country::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id'),
             'isStripeGateway' => $isStripeGateway,

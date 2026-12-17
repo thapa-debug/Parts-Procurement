@@ -168,8 +168,9 @@ return [
 
     'checkout' => [
         'title' => 'Checkout -- :code',
-        'heading' => 'Checkout -- :code',
-        'back_link' => 'Back to request',
+        'breadcrumb_requests' => 'My requests',
+        'breadcrumb_checkout' => 'Checkout',
+        'secure_checkout' => 'Secure checkout',
         'not_eligible' => 'This request is not ready for checkout -- make sure you have selected one of your presented quotes first.',
         'resume_help' => 'You started paying for this order but didn\'t finish. Enter your card details below to complete the same payment -- you won\'t be charged twice.',
         'resume_shipping_to' => 'Shipping to',
@@ -204,12 +205,17 @@ return [
         'shipping_fee_needs_address' => 'Select an address',
 
         'summary_section' => 'Order summary',
+        'summary_section_free' => 'Your free order',
         'summary_part_price' => 'Part price',
         'summary_shipping_fee' => 'Shipping fee',
         'summary_total' => 'Total',
+        'summary_inspection' => 'Inspection & packing',
+        'summary_included' => 'Included',
         'shipping_fee_note' => 'Your shipping fee was calculated when your quote was presented and is already included above.',
 
-        'card_section' => 'Card details',
+        'card_section' => 'Payment',
+        'powered_by_stripe' => 'Powered by Stripe',
+        'card_security_note' => 'Card details go straight to Stripe and are never stored by us · 3-D Secure supported',
         'card_section_help' => 'Your card details are entered directly into Stripe\'s own secure form below -- they never pass through our servers.',
         'address_required_for_payment' => 'Please add or select a shipping address above before paying.',
         'proceed_to_payment_help' => 'Click below to continue to secure card payment.',
@@ -217,6 +223,7 @@ return [
         'processing_button' => 'Processing...',
 
         'pay_button' => 'Pay now',
+        'pay_button_amount' => 'Pay ¥:amount',
         'confirm_free_button' => 'Confirm free order',
         'free_order_note' => 'This is a free (無償) order -- there\'s nothing to pay. Just confirm your shipping address below.',
         'paid' => 'Your payment for :code is confirmed. Your order is being processed -- we\'ll notify you when it ships.',

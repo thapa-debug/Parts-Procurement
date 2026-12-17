@@ -3,6 +3,7 @@
 use App\Actions\PresentQuoteAction;
 use App\Actions\SelectQuoteAction;
 use App\Enums\PaymentStatus;
+use App\Enums\QualityRank;
 use App\Enums\RequestStatus;
 use App\Enums\ShippingMethod;
 use App\Livewire\Buyer\Checkout;
@@ -993,4 +994,41 @@ it('resume finding the payment already succeeded records it and sends the buyer 
             && $data['redirectUrl'] === route('buyer.requests.show', $request->id));
 
     expect($request->fresh()->status)->toBe(RequestStatus::Paid);
+});
+
+// --- order-summary sidebar + payment section (design-system restyle) ---------
+
+it('shows the part, its grade, the inspection line and a "Pay ¥…" button in the order summary', function () {
+    [$owner, $profile, $request] = checkoutEligibleRequest();
+    BuyerAddress::factory()->create(['buyer_id' => $profile->id, 'is_default' => true]);
+    $request->update(['part_name' => 'Rear left tail lamp']);
+    VendorResponse::query()->where('part_request_id', $request->id)->update(['quality_rank' => QualityRank::B]);
+
+    Livewire::actingAs($owner)
+        ->test(Checkout::class, ['partRequest' => $request->fresh()])
+        ->assertSee('Rear left tail lamp')
+        ->assertSee(__('buyer.request_detail.quote_grade', ['rank' => 'B', 'name' => __('ui.rank.b')]))
+        ->assertSee(__('buyer.checkout.summary_inspection'))
+        ->assertSee(__('buyer.checkout.summary_included'))
+        ->assertSeeHtml('data-checkout-total="'.(54_000 + 8_000).'"')
+        ->assertSee(__('buyer.checkout.pay_button_amount', ['amount' => '62,000']))
+        ->assertDontSee('Secret Vendor Co')
+        ->assertDontSee('45,000');
+});
+
+it('wraps the Stripe card form in a payment section labelled "Powered by Stripe", with the card-security note', function () {
+    config(['payments.gateway' => 'stripe']);
+    [$owner, $profile, $request] = checkoutEligibleRequest();
+    BuyerAddress::factory()->create(['buyer_id' => $profile->id, 'is_default' => true]);
+
+    $component = Livewire::actingAs($owner)
+        ->test(Checkout::class, ['partRequest' => $request])
+        ->assertSee(__('buyer.checkout.powered_by_stripe'))
+        ->assertSee(__('buyer.checkout.card_security_note'));
+
+    // The "Pay ¥…" label reads the total from the rendered summary (the
+    // form's own shownTotal()) once the card form mounts -- never a figure
+    // baked in at page load, which a shipping change could make stale.
+    expect($component->html())->toContain('x-ref="paymentElement"')
+        ->toContain('shownTotal().toLocaleString');
 });
