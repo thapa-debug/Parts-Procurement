@@ -55,18 +55,6 @@ return [
             'status' => 'Status',
             'requested_at' => 'Requested',
         ],
-
-        'status' => [
-            'new' => 'Submitted',
-            'vendor_inquiry' => 'Checking availability',
-            'quoted' => 'Quote ready',
-            'awaiting_payment' => 'Awaiting payment',
-            'paid' => 'Processing',
-            'ordered_to_vendor' => 'Ordered',
-            'procurement_failed' => 'Re-quoting',
-            'shipped' => 'Shipped',
-            'received' => 'Received',
-        ],
     ],
 
     'request_detail' => [
@@ -99,7 +87,11 @@ return [
         'quote_locked_help_free' => 'This free (無償) option is confirmed -- it can no longer be changed.',
         'quote_price_label' => 'Price',
         'quote_price_excludes_shipping' => 'Price excludes shipping -- your shipping fee will be shown, along with the total, before you pay.',
-        'quote_quality_label' => 'Quality rank',
+        'quote_option_tag' => 'Option :number',
+        'quote_grade' => 'Grade :rank · :name',
+        'quote_ready_to_ship' => 'Ready to ship',
+        'quote_weight' => 'Weight',
+        'quote_weight_value' => ':kg kg',
         'quote_selected_badge' => 'Selected',
         // Replaces "Selected" on the chosen quote once the payment is
         // genuinely confirmed (PartRequest::hasConfirmedPayment()).
@@ -109,7 +101,11 @@ return [
         'select_quote_button' => 'Select this quote',
         'select_quote_confirm' => 'Select this quote (¥:price)? You can change your selection any time before you pay.',
         'select_quote_error' => 'Something went wrong selecting this quote. Please refresh the page and try again.',
+        'awaiting_quote_heading' => 'No options yet',
         'awaiting_quote' => 'No quotes are currently available for this request. Our team is sourcing options and will notify you when they\'re ready.',
+        'selection_label' => 'Your selection',
+        'selection_option' => 'Option :number · Grade :rank',
+        'selection_single' => 'Your quote',
         'checkout_button' => 'Proceed to checkout',
         'checkout_button_free' => 'Confirm free order',
 

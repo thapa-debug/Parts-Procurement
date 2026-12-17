@@ -3,6 +3,7 @@
 use App\Actions\ConfirmStripePaymentAction;
 use App\Actions\PresentQuoteAction;
 use App\Actions\SelectQuoteAction;
+use App\Enums\LeadTime;
 use App\Enums\PaymentStatus;
 use App\Enums\QualityRank;
 use App\Enums\RequestStatus;
@@ -57,6 +58,7 @@ it('shows an awaiting-quote message before any quote has been presented', functi
 
     Livewire::actingAs($owner)
         ->test(RequestDetail::class, ['partRequest' => $request])
+        ->assertSee(__('buyer.request_detail.awaiting_quote_heading'))
         ->assertSee(__('buyer.request_detail.awaiting_quote'));
 });
 
@@ -86,7 +88,7 @@ it('shows a presented quote\'s photo, quality rank, and marked-up price -- never
 
     Livewire::actingAs($owner)
         ->test(RequestDetail::class, ['partRequest' => $request->fresh()])
-        ->assertSee(__('enums.quality_rank.a'))
+        ->assertSee(__('buyer.request_detail.quote_grade', ['rank' => 'A', 'name' => __('ui.rank.a')]))
         ->assertSee('54,000')
         ->assertSee(__('buyer.request_detail.quote_price_excludes_shipping'))
         ->assertSee(__('buyer.request_detail.select_quote_button'))
@@ -287,7 +289,7 @@ it('shows "Confirmed -- no payment needed" on a confirmed free order\'s quote', 
 
     Livewire::actingAs($owner)
         ->test(RequestDetail::class, ['partRequest' => $request])
-        ->assertSeeHtml(PAID_BADGE)
+        ->assertSeeHtml('data-quote-badge="free_confirmed"')
         ->assertSee(__('buyer.request_detail.quote_free_confirmed_badge'))
         ->assertDontSee(__('buyer.request_detail.quote_selected_badge'));
 });
@@ -423,7 +425,7 @@ it('tells the buyer the payment is awaiting confirmation, never that it is paid,
 
     Livewire::actingAs($owner)
         ->test(RequestDetail::class, ['partRequest' => $request])
-        ->assertSee(__('buyer.request_list.status.awaiting_payment'))
+        ->assertSee(__('statuses.buyer.awaiting_payment'))
         ->assertSee(__('buyer.request_detail.awaiting_payment_heading'))
         ->assertSee(__('buyer.request_detail.awaiting_payment_body'))
         ->assertDontSee(__('buyer.request_detail.paid_banner_heading'))
@@ -682,4 +684,73 @@ it('does not ask Stripe at all for a request that is already paid', function () 
         ->assertDontSee(__('buyer.request_detail.resume_payment_button'));
 
     expect($stripe->calls)->toBe([]);
+});
+
+it('shows the request status with the neutral buyer label, never admin or vendor wording', function () {
+    $owner = User::factory()->buyer()->create();
+    $ownerProfile = BuyerProfile::factory()->for($owner)->create();
+    $request = PartRequest::factory()->for($ownerProfile, 'buyer')->create([
+        'status' => RequestStatus::OrderedToVendor,
+        'is_url_sourced' => true,
+    ]);
+
+    Livewire::actingAs($owner)
+        ->test(RequestDetail::class, ['partRequest' => $request])
+        ->assertSee(__('statuses.buyer.ordered_to_vendor'))
+        ->assertDontSee(__('statuses.admin.ordered_to_vendor'))
+        ->assertDontSee(__('statuses.admin_url.ordered_to_vendor'))
+        ->assertDontSee(__('statuses.vendor.ordered_to_vendor'));
+});
+
+it('numbers each option card, shows its grade and ready-to-ship/weight, and summarises the pick in the checkout bar', function () {
+    $owner = User::factory()->buyer()->create();
+    $ownerProfile = BuyerProfile::factory()->for($owner)->create();
+    $request = PartRequest::factory()->for($ownerProfile, 'buyer')->create(['status' => RequestStatus::VendorInquiry]);
+
+    $first = VendorResponse::factory()->create([
+        'part_request_id' => $request->id,
+        'vendor_id' => VendorProfile::factory()->create()->id,
+        'quality_rank' => QualityRank::A,
+    ]);
+    $second = VendorResponse::factory()->create([
+        'part_request_id' => $request->id,
+        'vendor_id' => VendorProfile::factory()->create()->id,
+        'cost_price' => 45_000,
+        'quality_rank' => QualityRank::B,
+        'lead_time' => LeadTime::Within1Week,
+        'weight_kg' => 12.5,
+    ]);
+
+    app(PresentQuoteAction::class)->execute($request, $first);
+    $presented = app(PresentQuoteAction::class)->execute($request->fresh(), $second);
+    app(SelectQuoteAction::class)->execute($request->fresh(), $presented);
+
+    Livewire::actingAs($owner)
+        ->test(RequestDetail::class, ['partRequest' => $request->fresh()])
+        ->assertSee(__('buyer.request_detail.quote_option_tag', ['number' => 1]))
+        ->assertSee(__('buyer.request_detail.quote_option_tag', ['number' => 2]))
+        ->assertSee(__('buyer.request_detail.quote_grade', ['rank' => 'B', 'name' => __('ui.rank.b')]))
+        ->assertSee(__('enums.lead_time.within_1_week'))
+        ->assertSee('12.5 kg')
+        ->assertSee(__('buyer.request_detail.selection_label'))
+        ->assertSee(__('buyer.request_detail.selection_option', ['number' => 2, 'rank' => 'B']))
+        ->assertSee(__('buyer.request_detail.checkout_button'))
+        ->assertDontSee('45,000');
+});
+
+it('shows no checkout bar before the buyer has picked an option', function () {
+    $owner = User::factory()->buyer()->create();
+    $ownerProfile = BuyerProfile::factory()->for($owner)->create();
+    $request = PartRequest::factory()->for($ownerProfile, 'buyer')->create(['status' => RequestStatus::VendorInquiry]);
+    $response = VendorResponse::factory()->create([
+        'part_request_id' => $request->id,
+        'vendor_id' => VendorProfile::factory()->create()->id,
+    ]);
+    app(PresentQuoteAction::class)->execute($request, $response);
+
+    Livewire::actingAs($owner)
+        ->test(RequestDetail::class, ['partRequest' => $request->fresh()])
+        ->assertSee(__('buyer.request_detail.select_quote_button'))
+        ->assertDontSee(__('buyer.request_detail.selection_label'))
+        ->assertDontSee(__('buyer.request_detail.checkout_button'));
 });

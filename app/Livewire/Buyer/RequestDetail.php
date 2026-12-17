@@ -4,6 +4,7 @@ namespace App\Livewire\Buyer;
 
 use App\Actions\ReconcileStripePaymentAction;
 use App\Actions\SelectQuoteAction;
+use App\Enums\LeadTime;
 use App\Enums\PaymentReconciliation;
 use App\Enums\QualityRank;
 use App\Enums\RequestStatus;
@@ -174,9 +175,12 @@ class RequestDetail extends Component
      * the quality rank, its own snapshotted buyer_price -- never
      * recomputed from the vendor's cost -- and whether it's the buyer's
      * current pick (a plain boolean, never the raw selected_response_id
-     * this is compared against).
+     * this is compared against). Lead time and weight are about the part
+     * itself, never who supplies it or at what cost, so the buyer may see
+     * them too. The vendor's free-text comment is deliberately NOT here:
+     * it is the vendor's own words and may name the vendor.
      *
-     * @return array<int, array{presented_quote_id: int, buyer_price: int, quality_rank: QualityRank, photos: array<int, string>, is_selected: bool, is_free: bool}>
+     * @return array<int, array{presented_quote_id: int, buyer_price: int, quality_rank: QualityRank, lead_time: LeadTime|null, weight_kg: string|null, photos: array<int, string>, is_selected: bool, is_free: bool}>
      */
     protected function presentedQuoteOptions(?int $selectedResponseId): array
     {
@@ -189,7 +193,7 @@ class RequestDetail extends Component
         }
 
         $vendorResponses = VendorResponse::query()
-            ->select(['id', 'quality_rank'])
+            ->select(['id', 'quality_rank', 'lead_time', 'weight_kg'])
             ->with('photos')
             ->whereIn('id', $presentedQuotes->pluck('vendor_response_id'))
             ->get()
@@ -200,6 +204,8 @@ class RequestDetail extends Component
                 'presented_quote_id' => $presentedQuote->id,
                 'buyer_price' => $presentedQuote->buyer_price,
                 'quality_rank' => $vendorResponses[$presentedQuote->vendor_response_id]->quality_rank,
+                'lead_time' => $vendorResponses[$presentedQuote->vendor_response_id]->lead_time,
+                'weight_kg' => $vendorResponses[$presentedQuote->vendor_response_id]->weight_kg,
                 'photos' => $vendorResponses[$presentedQuote->vendor_response_id]->photos->map(fn ($photo) => $photo->url())->all(),
                 'is_selected' => $presentedQuote->vendor_response_id === $selectedResponseId,
                 'is_free' => $presentedQuote->is_free,

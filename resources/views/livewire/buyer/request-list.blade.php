@@ -24,9 +24,7 @@
                         <td class="px-4 py-2.5 text-ink">{{ $request->maker->name }} {{ $request->car_model }} / {{ $request->part_name }}</td>
                         <td class="px-4 py-2.5 text-ink-muted">{{ $request->created_at->format('Y-m-d') }}</td>
                         <td class="px-4 py-2.5">
-                            <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium {{ $request->status->badgeClasses() }}">
-                                {{ __('buyer.request_list.status.'.$request->status->value) }}
-                            </span>
+                            <x-ui.status-pill :status="$request->status" audience="buyer" />
                         </td>
                         <td class="px-4 py-2.5 text-right">
                             <a href="{{ route('buyer.requests.show', $request) }}" class="text-sm font-medium text-brand-700 hover:text-brand-800">
