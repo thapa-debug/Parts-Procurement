@@ -232,6 +232,17 @@ class PartRequestPolicy
     }
 
     /**
+     * Receiving the part at the warehouse (MarkReceivedAtWarehouseAction)
+     * is operational admin work -- the same owner/staff slot as
+     * confirmOrderToVendor(). Which status it may run from is the action's
+     * own business rule.
+     */
+    public function markReceivedAtWarehouse(User $user, PartRequest $partRequest): bool
+    {
+        return $user->isAdmin();
+    }
+
+    /**
      * The vendor's uploaded invoice (vendor_invoice_path): the admin and
      * the vendor who uploaded it -- never the buyer, never another vendor
      * (fulfillment_shipment_spec.md §6).

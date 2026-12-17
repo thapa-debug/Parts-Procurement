@@ -479,6 +479,26 @@ return [
         'url_purchased_toast' => 'Marked as purchased from the reference URL.',
 
         'url_purchased_section' => 'Purchased from reference URL',
+
+        // Leg 1 receipt: the part reaching the warehouse (Phase 5 Stage 3).
+        'warehouse_receive_section' => 'Mark received at warehouse',
+        'warehouse_receive_help' => 'The vendor has sent this part. Once it arrives and you have checked it, mark it received -- it will then be ready to ship to the buyer.',
+        'warehouse_receive_help_url' => 'You purchased this part from the reference URL. Once it arrives and you have checked it, mark it received -- it will then be ready to ship to the buyer.',
+        'warehouse_receive_button' => 'Mark received at warehouse',
+        'warehouse_receive_busy' => 'Saving...',
+        'warehouse_receive_confirm' => 'Mark this part as received at the warehouse? This can\'t be undone.',
+        'warehouse_received_toast' => 'Marked as received at the warehouse -- ready to ship to the buyer.',
+        'warehouse_receive_error' => 'This request can\'t be marked received from its current status. The page has been refreshed.',
+        'warehouse_received_section' => 'Received at warehouse',
+        'warehouse_received_at_label' => 'Received',
+        'vendor_ship_method_label' => 'Vendor sent it',
+        'vendor_ship_method_ship' => 'Shipped by carrier',
+        'vendor_ship_method_handover' => 'Handed over in person',
+        'vendor_carrier_label' => 'Carrier',
+        'vendor_tracking_label' => 'Tracking number',
+        'vendor_invoice_label' => 'Vendor invoice',
+        'vendor_invoice_download' => 'Download invoice',
+        'vendor_invoice_none' => 'Not attached',
         'url_purchased_reference_label' => 'Purchase reference',
 
         'broadcast_section' => 'Send to vendors (打診)',

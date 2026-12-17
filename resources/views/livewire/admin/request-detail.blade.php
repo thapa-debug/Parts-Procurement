@@ -238,6 +238,86 @@
         </div>
     @endif
 
+    {{-- Leg 1 receipt (fulfillment_shipment_spec.md §5/§7): while the part
+    is on its way to us, the "Mark received at warehouse" action; afterwards
+    the same panel stays as a read-only record. For a vendor order it shows
+    what the vendor told us (carrier, tracking, invoice); a URL-sourced order
+    has no vendor leg, so just the action. --}}
+    @if ($awaitingWarehouseReceipt || $partRequest->vendor_shipped_at || $partRequest->received_at_warehouse_at)
+        @php
+            $vendorHandedOver = $partRequest->vendor_shipped_at && $partRequest->vendor_tracking === null;
+        @endphp
+        <div @class([
+            'mt-5 rounded-card border bg-surface p-6',
+            'border-brand/40' => $awaitingWarehouseReceipt,
+            'border-line' => ! $awaitingWarehouseReceipt,
+        ])>
+            <h2 class="text-base font-[650] text-ink">
+                {{ __($awaitingWarehouseReceipt ? 'admin.request_detail.warehouse_receive_section' : 'admin.request_detail.warehouse_received_section') }}
+            </h2>
+            @if ($awaitingWarehouseReceipt)
+                <p class="mt-1 text-xs text-ink-muted">
+                    {{ __($partRequest->is_url_sourced ? 'admin.request_detail.warehouse_receive_help_url' : 'admin.request_detail.warehouse_receive_help') }}
+                </p>
+            @endif
+
+            @if ($partRequest->vendor_shipped_at || $partRequest->received_at_warehouse_at)
+                <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+                    @if ($partRequest->vendor_shipped_at)
+                        <div>
+                            <dt class="text-ink-muted">{{ __('admin.request_detail.vendor_ship_method_label') }}</dt>
+                            <dd class="mt-0.5 font-medium text-ink">
+                                {{ __($vendorHandedOver ? 'admin.request_detail.vendor_ship_method_handover' : 'admin.request_detail.vendor_ship_method_ship') }}
+                                <span class="block text-xs font-normal text-ink-muted">{{ $partRequest->vendor_shipped_at->format('Y-m-d H:i') }}</span>
+                            </dd>
+                        </div>
+                        @unless ($vendorHandedOver)
+                            <div>
+                                <dt class="text-ink-muted">{{ __('admin.request_detail.vendor_carrier_label') }}</dt>
+                                <dd class="mt-0.5 font-medium text-ink">{{ \App\Support\Carrier::label($partRequest->vendor_carrier) }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-ink-muted">{{ __('admin.request_detail.vendor_tracking_label') }}</dt>
+                                <dd class="mt-0.5 font-mono font-medium break-all text-ink">{{ $partRequest->vendor_tracking }}</dd>
+                            </div>
+                        @endunless
+                        <div>
+                            <dt class="text-ink-muted">{{ __('admin.request_detail.vendor_invoice_label') }}</dt>
+                            <dd class="mt-0.5 font-medium text-ink">
+                                @if ($partRequest->vendor_invoice_path)
+                                    <a href="{{ route('admin.requests.vendor-invoice', $partRequest) }}" class="text-brand hover:underline">{{ __('admin.request_detail.vendor_invoice_download') }}</a>
+                                @else
+                                    {{ __('admin.request_detail.vendor_invoice_none') }}
+                                @endif
+                            </dd>
+                        </div>
+                    @endif
+                    @if ($partRequest->received_at_warehouse_at)
+                        <div>
+                            <dt class="text-ink-muted">{{ __('admin.request_detail.warehouse_received_at_label') }}</dt>
+                            <dd class="mt-0.5 font-medium text-ink">{{ $partRequest->received_at_warehouse_at->format('Y-m-d H:i') }}</dd>
+                        </div>
+                    @endif
+                </dl>
+            @endif
+
+            @if ($awaitingWarehouseReceipt)
+                <div class="mt-5">
+                    {{-- Irreversible (§3.3): locks with a spinner while it runs. --}}
+                    <x-ui.button
+                        size="lg"
+                        wire:click="markReceivedAtWarehouse"
+                        wire:confirm="{{ __('admin.request_detail.warehouse_receive_confirm') }}"
+                        busy-target="markReceivedAtWarehouse"
+                        :busy-label="__('admin.request_detail.warehouse_receive_busy')"
+                    >
+                        {{ __('admin.request_detail.warehouse_receive_button') }}
+                    </x-ui.button>
+                </div>
+            @endif
+        </div>
+    @endif
+
     {{-- receiving_label is only ever set by ConfirmOrderToVendorAction --
     always read the snapshot, never the live CompanyAddress. --}}
     @if ($partRequest->receiving_label)

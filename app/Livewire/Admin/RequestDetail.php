@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Actions\BroadcastRequestAction;
 use App\Actions\ConfirmOrderToVendorAction;
 use App\Actions\MarkPurchasedFromUrlAction;
+use App\Actions\MarkReceivedAtWarehouseAction;
 use App\Actions\PresentQuoteAction;
 use App\Actions\SetUrlPriceAction;
 use App\Enums\PaymentStatus;
@@ -14,6 +15,7 @@ use App\Exceptions\PaymentNotConfirmedException;
 use App\Exceptions\RequestCannotBeBroadcastException;
 use App\Exceptions\ShippingBracketNotConfiguredException;
 use App\Exceptions\UrlSourcingNotAllowedException;
+use App\Exceptions\WarehouseReceiptNotAllowedException;
 use App\Models\CompanyAddress;
 use App\Models\PartRequest;
 use App\Models\VendorProfile;
@@ -322,6 +324,30 @@ class RequestDetail extends Component
     }
 
     /**
+     * The part is in hand at the warehouse (fulfillment_shipment_spec.md
+     * §5): in_transit_to_us for a vendor order, or ordered_to_vendor for a
+     * URL-sourced one. The view only offers it then;
+     * MarkReceivedAtWarehouseAction is the real guard, so a stale page or a
+     * second click is refused there and shown as an error toast.
+     */
+    public function markReceivedAtWarehouse(MarkReceivedAtWarehouseAction $action): void
+    {
+        $this->authorize('markReceivedAtWarehouse', $this->partRequest);
+
+        try {
+            $this->partRequest = $action->execute($this->partRequest);
+        } catch (WarehouseReceiptNotAllowedException $e) {
+            report($e);
+            $this->partRequest->refresh();
+            $this->dispatch('toast', message: __('admin.request_detail.warehouse_receive_error'), type: 'error');
+
+            return;
+        }
+
+        $this->dispatch('toast', message: __('admin.request_detail.warehouse_received_toast'), type: 'success');
+    }
+
+    /**
      * Same rule as overrideRules(): a reason is required exactly when a
      * shipping override is entered.
      *
@@ -492,6 +518,9 @@ class RequestDetail extends Component
                 RequestStatus::OrderedToVendor, RequestStatus::InTransitToUs, RequestStatus::AtWarehouse,
                 RequestStatus::Shipped, RequestStatus::Received,
             ], true),
+            // Leg 1 receipt (Stage 3): offered while the part is on its way
+            // to us; the record panel stays afterwards for reference.
+            'awaitingWarehouseReceipt' => MarkReceivedAtWarehouseAction::canReceive($this->partRequest),
             'canSourceFromUrl' => $canSourceFromUrl,
             'urlPricePreview' => $canSourceFromUrl ? $this->urlPricePreview() : null,
             'paymentGateOpen' => $this->partRequest->paymentGateOpen(),
