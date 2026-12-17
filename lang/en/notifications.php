@@ -39,6 +39,8 @@ return [
         'vendor_handed_over' => ':vendor_company_name handed over the part for :request_code in person.',
         // Buyer-facing: Leg 2 -- Heiwa's shipment to them only.
         'order_shipped' => 'Your order :request_code has shipped -- :carrier · :tracking.',
+        // Admin-only: the order is delivered and closed.
+        'order_delivered' => 'Delivered — :request_code closed.',
     ],
 
     // Count-aware bell lines, used instead of the matching `types` line when
@@ -132,6 +134,13 @@ return [
             'closing' => 'This is an automated notification and replies are not monitored. If you have any questions, please contact us via the portal.',
         ],
 
+        'order_delivered' => [
+            'title' => 'Delivered — :request_code closed',
+            'subject' => 'Delivered — :request_code closed',
+            'line_buyer' => ':buyer_company_name confirmed receipt of :part_name (:request_code). The order is closed.',
+            'line_admin' => ':part_name (:request_code) was marked delivered by an admin on behalf of :buyer_company_name. The order is closed.',
+            'action' => 'View request',
+        ],
         'order_shipped' => [
             'title' => 'Your order has shipped — :request_code',
             'subject' => 'Your order :request_code has shipped',

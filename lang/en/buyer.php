@@ -135,6 +135,21 @@ return [
         'paid_banner_body_free' => 'No payment was required for this order -- it\'s being processed and we\'ll notify you when it ships.',
 
         'payment_summary_section' => 'Payment summary',
+
+        // Leg 2, buyer side: the shipment to them, then delivery.
+        'delivery_shipped_section' => 'Your order is on its way',
+        'delivery_shipped_help' => 'Use the tracking number on the carrier\'s website to follow your delivery. Once it arrives, please confirm receipt.',
+        'delivery_delivered_section' => 'Delivered',
+        'delivery_delivered_help' => 'Thank you -- this order is complete.',
+        'delivery_carrier_label' => 'Carrier',
+        'delivery_tracking_label' => 'Tracking number',
+        'delivery_shipped_at_label' => 'Shipped',
+        'delivery_delivered_at_label' => 'Delivered',
+        'delivery_confirm_button' => 'Confirm receipt',
+        'delivery_confirm_busy' => 'Saving...',
+        'delivery_confirm_dialog' => 'Confirm you have received this part? This closes the order.',
+        'delivery_confirmed_toast' => 'Thank you -- receipt confirmed.',
+        'delivery_confirm_error' => 'This order can no longer be confirmed. The page has been refreshed.',
         'payment_summary_section_free' => 'Order summary',
         'payment_summary_part_price' => 'Part price',
         'payment_summary_shipping_fee' => 'Shipping fee',

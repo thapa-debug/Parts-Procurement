@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Actions\BroadcastRequestAction;
+use App\Actions\ConfirmDeliveryAction;
 use App\Actions\ConfirmOrderToVendorAction;
 use App\Actions\MarkPurchasedFromUrlAction;
 use App\Actions\MarkReceivedAtWarehouseAction;
@@ -12,6 +13,7 @@ use App\Actions\ShipToBuyerAction;
 use App\Enums\PaymentStatus;
 use App\Enums\RequestStatus;
 use App\Enums\VendorStatus;
+use App\Exceptions\DeliveryConfirmationNotAllowedException;
 use App\Exceptions\PaymentNotConfirmedException;
 use App\Exceptions\RequestCannotBeBroadcastException;
 use App\Exceptions\ShippingBracketNotConfiguredException;
@@ -409,6 +411,30 @@ class RequestDetail extends Component
 
         $this->reset('buyerCarrier', 'buyerCarrierOther', 'buyerTracking');
         $this->dispatch('toast', message: __('admin.request_detail.shipped_to_buyer_toast'), type: 'success');
+    }
+
+    /**
+     * The admin's override for a buyer who never confirms receipt
+     * (fulfillment_shipment_spec.md §5): shipped -> received. The view only
+     * offers it at shipped; ConfirmDeliveryAction is the real guard, so a
+     * stale page (or the buyer confirming first) is refused there and shown
+     * as an error toast.
+     */
+    public function markDelivered(ConfirmDeliveryAction $action): void
+    {
+        $this->authorize('confirmDelivery', $this->partRequest);
+
+        try {
+            $this->partRequest = $action->execute($this->partRequest, auth()->user());
+        } catch (DeliveryConfirmationNotAllowedException $e) {
+            report($e);
+            $this->partRequest->refresh();
+            $this->dispatch('toast', message: __('admin.request_detail.mark_delivered_error'), type: 'error');
+
+            return;
+        }
+
+        $this->dispatch('toast', message: __('admin.request_detail.marked_delivered_toast'), type: 'success');
     }
 
     /**

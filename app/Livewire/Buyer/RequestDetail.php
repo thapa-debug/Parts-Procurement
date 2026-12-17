@@ -2,12 +2,14 @@
 
 namespace App\Livewire\Buyer;
 
+use App\Actions\ConfirmDeliveryAction;
 use App\Actions\ReconcileStripePaymentAction;
 use App\Actions\SelectQuoteAction;
 use App\Enums\LeadTime;
 use App\Enums\PaymentReconciliation;
 use App\Enums\QualityRank;
 use App\Enums\RequestStatus;
+use App\Exceptions\DeliveryConfirmationNotAllowedException;
 use App\Exceptions\SelectQuoteNotAllowedException;
 use App\Models\PartRequest;
 use App\Models\PresentedQuote;
@@ -103,6 +105,29 @@ class RequestDetail extends Component
         }
     }
 
+    /**
+     * "Confirm receipt" (fulfillment_shipment_spec.md §5): the buyer closes
+     * their own shipped order. Re-fetched and authorized every call, like
+     * selectQuote(); ConfirmDeliveryAction is the real guard, so a second
+     * click (or an admin who already marked it delivered) is refused there.
+     */
+    public function confirmDelivery(ConfirmDeliveryAction $action): void
+    {
+        $partRequest = PartRequest::findOrFail($this->partRequestId);
+        $this->authorize('confirmDelivery', $partRequest);
+
+        try {
+            $action->execute($partRequest, auth()->user());
+        } catch (DeliveryConfirmationNotAllowedException $e) {
+            report($e);
+            $this->dispatch('toast', message: __('buyer.request_detail.delivery_confirm_error'), type: 'error');
+
+            return;
+        }
+
+        $this->dispatch('toast', message: __('buyer.request_detail.delivery_confirmed_toast'), type: 'success');
+    }
+
     public function render(): View
     {
         // Fetched separately from the main query below, and never selected
@@ -120,6 +145,9 @@ class RequestDetail extends Component
         // see. shipping_* columns are the buyer's own snapshot (CLAUDE.md
         // §14 Phase 4 slice 2/3) -- safe to show once set, which only
         // happens once the request has actually been paid for.
+        // buyer_carrier/buyer_tracking/shipped_to_buyer_at/delivered_at are
+        // Leg 2 -- Heiwa's own shipment to this buyer. The vendor's leg
+        // (vendor_*, received_at_warehouse_at) is never selected.
         $partRequest = PartRequest::query()
             ->select([
                 'id', 'request_code', 'part_type', 'maker_id', 'car_model', 'vin',
@@ -129,6 +157,7 @@ class RequestDetail extends Component
                 'shipping_phone', 'shipping_postal_code', 'shipping_country',
                 'shipping_state', 'shipping_city', 'shipping_address_line1',
                 'shipping_address_line2',
+                'buyer_carrier', 'buyer_tracking', 'shipped_to_buyer_at', 'delivered_at',
             ])
             ->with('maker')
             ->findOrFail($this->partRequestId);

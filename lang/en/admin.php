@@ -516,6 +516,13 @@ return [
         'ship_to_buyer_error' => 'This request can\'t be shipped from its current status. The page has been refreshed.',
         'shipped_to_buyer_section' => 'Shipped to buyer',
         'shipped_to_buyer_at_label' => 'Shipped',
+        'mark_delivered_help' => 'Waiting for the buyer to confirm receipt. If they don\'t, you can mark it delivered yourself.',
+        'mark_delivered_button' => 'Mark delivered',
+        'mark_delivered_busy' => 'Saving...',
+        'mark_delivered_confirm' => 'Mark this order delivered on the buyer\'s behalf? This closes the order.',
+        'marked_delivered_toast' => 'Marked delivered -- the order is closed.',
+        'mark_delivered_error' => 'This request can\'t be marked delivered from its current status. The page has been refreshed.',
+        'delivered_at_label' => 'Delivered',
         'url_purchased_reference_label' => 'Purchase reference',
 
         'broadcast_section' => 'Send to vendors (打診)',

@@ -253,6 +253,21 @@ class PartRequestPolicy
     }
 
     /**
+     * Confirming delivery (ConfirmDeliveryAction): the buyer who owns the
+     * request, or an admin as an override when the buyer never confirms.
+     * Nobody else -- not another buyer, not the vendor. The shipped status
+     * rule is the action's own.
+     */
+    public function confirmDelivery(User $user, PartRequest $partRequest): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isBuyer() && $user->buyerProfile?->id === $partRequest->buyer_id;
+    }
+
+    /**
      * The vendor's uploaded invoice (vendor_invoice_path): the admin and
      * the vendor who uploaded it -- never the buyer, never another vendor
      * (fulfillment_shipment_spec.md §6).

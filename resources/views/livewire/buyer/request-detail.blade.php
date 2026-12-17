@@ -120,6 +120,57 @@
         </x-ui.card>
     @endif
 
+    {{-- Leg 2, buyer side (fulfillment_shipment_spec.md §7): once shipped,
+    Heiwa's carrier + tracking number and "Confirm receipt"; once received,
+    the delivered state. Only the buyer's own shipment -- never the
+    vendor's leg. --}}
+    @if ($partRequest->shipped_to_buyer_at)
+        @php $delivered = $partRequest->status === \App\Enums\RequestStatus::Received; @endphp
+        <x-ui.card class="mt-6 border-t-4 {{ $delivered ? 'border-t-success' : 'border-t-[#1b8aa3]' }}">
+            <h2 class="text-base font-semibold text-ink">
+                {{ __($delivered ? 'buyer.request_detail.delivery_delivered_section' : 'buyer.request_detail.delivery_shipped_section') }}
+            </h2>
+            <p class="mt-1 text-sm text-ink-muted">
+                {{ __($delivered ? 'buyer.request_detail.delivery_delivered_help' : 'buyer.request_detail.delivery_shipped_help') }}
+            </p>
+
+            <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-4">
+                <div>
+                    <dt class="text-ink-muted">{{ __('buyer.request_detail.delivery_carrier_label') }}</dt>
+                    <dd class="mt-0.5 font-medium text-ink">{{ \App\Support\Carrier::label($partRequest->buyer_carrier) }}</dd>
+                </div>
+                <div>
+                    <dt class="text-ink-muted">{{ __('buyer.request_detail.delivery_tracking_label') }}</dt>
+                    <dd class="mt-0.5 font-mono font-medium break-all text-ink">{{ $partRequest->buyer_tracking }}</dd>
+                </div>
+                <div>
+                    <dt class="text-ink-muted">{{ __('buyer.request_detail.delivery_shipped_at_label') }}</dt>
+                    <dd class="mt-0.5 font-medium text-ink">{{ $partRequest->shipped_to_buyer_at->format('Y-m-d') }}</dd>
+                </div>
+                @if ($partRequest->delivered_at)
+                    <div>
+                        <dt class="text-ink-muted">{{ __('buyer.request_detail.delivery_delivered_at_label') }}</dt>
+                        <dd class="mt-0.5 font-medium text-ink">{{ $partRequest->delivered_at->format('Y-m-d') }}</dd>
+                    </div>
+                @endif
+            </dl>
+
+            @if ($partRequest->status === \App\Enums\RequestStatus::Shipped)
+                <div class="mt-5">
+                    <x-ui.button
+                        size="lg"
+                        wire:click="confirmDelivery"
+                        wire:confirm="{{ __('buyer.request_detail.delivery_confirm_dialog') }}"
+                        busy-target="confirmDelivery"
+                        :busy-label="__('buyer.request_detail.delivery_confirm_busy')"
+                    >
+                        {{ __('buyer.request_detail.delivery_confirm_button') }}
+                    </x-ui.button>
+                </div>
+            @endif
+        </x-ui.card>
+    @endif
+
     {{-- Quotes: one fixed price, a grid of options, or the empty state.
     Nothing here ever says how the part was sourced. --}}
     <section class="mt-8">

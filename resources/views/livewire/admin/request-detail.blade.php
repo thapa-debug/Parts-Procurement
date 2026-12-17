@@ -367,7 +367,29 @@
                         <dd class="mt-0.5 font-medium text-ink">{{ $partRequest->shipped_to_buyer_at->format('Y-m-d H:i') }}</dd>
                     </div>
                 @endif
+                @if ($partRequest->delivered_at)
+                    <div>
+                        <dt class="text-ink-muted">{{ __('admin.request_detail.delivered_at_label') }}</dt>
+                        <dd class="mt-0.5 font-medium text-ink">{{ $partRequest->delivered_at->format('Y-m-d H:i') }}</dd>
+                    </div>
+                @endif
             </dl>
+
+            {{-- Override for a buyer who never confirms receipt. --}}
+            @if ($partRequest->status === \App\Enums\RequestStatus::Shipped)
+                <p class="mt-4 text-xs text-ink-muted">{{ __('admin.request_detail.mark_delivered_help') }}</p>
+                <div class="mt-3">
+                    <x-ui.button
+                        variant="secondary"
+                        wire:click="markDelivered"
+                        wire:confirm="{{ __('admin.request_detail.mark_delivered_confirm') }}"
+                        busy-target="markDelivered"
+                        :busy-label="__('admin.request_detail.mark_delivered_busy')"
+                    >
+                        {{ __('admin.request_detail.mark_delivered_button') }}
+                    </x-ui.button>
+                </div>
+            @endif
 
             @if ($awaitingShipToBuyer)
                 <p class="mt-4 text-xs text-ink-muted">{{ __('admin.request_detail.ship_to_buyer_help') }}</p>
