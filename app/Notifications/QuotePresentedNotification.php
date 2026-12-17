@@ -2,18 +2,28 @@
 
 namespace App\Notifications;
 
+use App\Models\PartRequest;
 use App\Models\PresentedQuote;
 use App\Models\VendorResponse;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Notifies the buyer that a new quote is available -- fired once per
- * presented quote from PresentQuoteAction (a batch present of several
- * quotes at once fires one of these per quote). Phase 3 Slice 2: mail
+ * Notifies the buyer that new quotes are available -- fired ONCE per
+ * presentation batch from PresentQuoteAction (executeBatch(), or execute()
+ * as a batch of one), never once per quote: presenting three options at
+ * once sends one email and stores one in-app record. Phase 3 Slice 2: mail
  * alongside the existing database (in-app) channel.
+ *
+ * $presentedQuotes are the quotes presented in this batch. The in-app
+ * record summarises them (option_count, and buyer_price = the lowest price
+ * in the batch, which for a batch of one is simply that quote's price, the
+ * same shape records had before batching). The email's table lists every
+ * option presented on the request so far, so the buyer sees the full
+ * choice, not only the newest additions.
  *
  * Isolation (CLAUDE.md §4): carries only the request and the snapshotted,
  * already-marked-up buyer_price (CLAUDE.md §6.2) -- never the vendor's
@@ -41,7 +51,13 @@ class QuotePresentedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(private readonly PresentedQuote $presentedQuote) {}
+    /**
+     * @param  Collection<int, PresentedQuote>  $presentedQuotes  the batch; never empty
+     */
+    public function __construct(
+        private readonly PartRequest $partRequest,
+        private readonly Collection $presentedQuotes,
+    ) {}
 
     /**
      * @return array<int, string>
@@ -66,22 +82,23 @@ class QuotePresentedNotification extends Notification implements ShouldQueue
     {
         return [
             'type' => 'quote_presented',
-            'request_id' => $this->presentedQuote->part_request_id,
-            'request_code' => $this->presentedQuote->partRequest->request_code,
-            'buyer_price' => $this->presentedQuote->buyer_price,
-            'url' => route('buyer.requests.show', $this->presentedQuote->part_request_id),
+            'request_id' => $this->partRequest->id,
+            'request_code' => $this->partRequest->request_code,
+            'option_count' => $this->presentedQuotes->count(),
+            'buyer_price' => (int) $this->presentedQuotes->min('buyer_price'),
+            'url' => route('buyer.requests.show', $this->partRequest->id),
         ];
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        $requestCode = $this->presentedQuote->partRequest->request_code;
+        $requestCode = $this->partRequest->request_code;
         $rows = $this->buyerSafeOptionRows();
 
         return (new MailMessage)
             ->subject(__('notifications.mail.quote_presented.subject', ['request_code' => $requestCode]))
             ->greeting(__('notifications.mail.quote_presented.title', ['request_code' => $requestCode]))
-            ->action(__('notifications.mail.quote_presented.action'), route('buyer.requests.show', $this->presentedQuote->part_request_id))
+            ->action(__('notifications.mail.quote_presented.action'), route('buyer.requests.show', $this->partRequest->id))
             ->markdown('mail.buyer.quote-ready', [
                 'intro' => __('notifications.mail.quote_presented.intro', ['request_code' => $requestCode]),
                 'status' => trans_choice('notifications.mail.quote_presented.status', count($rows), ['count' => count($rows)]),
@@ -100,16 +117,15 @@ class QuotePresentedNotification extends Notification implements ShouldQueue
      * from presented_quotes, quality_rank alone from vendor_responses -- never
      * cost_price, vendor_id or anything about the vendor.
      *
-     * Rendered when the (queued) mail is sent, so a batch present lists every
-     * option of the batch; presenting is final (CLAUDE.md §6.5), so a listed
-     * option can't vanish before the buyer reads it.
+     * Presenting is final (CLAUDE.md §6.5), so a listed option can't vanish
+     * before the buyer reads it.
      *
      * @return list<list<string>>
      */
     private function buyerSafeOptionRows(): array
     {
         $presentedQuotes = PresentedQuote::query()
-            ->where('part_request_id', $this->presentedQuote->part_request_id)
+            ->where('part_request_id', $this->partRequest->id)
             ->orderBy('id')
             ->get(['id', 'vendor_response_id', 'buyer_price', 'is_free']);
 

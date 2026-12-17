@@ -16,7 +16,10 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Models\VendorProfile;
 use App\Models\VendorResponse;
+use App\Notifications\QuotePresentedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
@@ -233,9 +236,94 @@ it('presents every checked quote in one deliberate batch action, each snapshotti
         ->and(PresentedQuote::where('vendor_response_id', $responseB->id)->value('buyer_price'))->toBe(60_000);
 });
 
+it('sends the buyer exactly one email and one in-app notification for a batch, listing all options without cost or vendor', function () {
+    // Real send, not Notification::fake(): proves the database record and
+    // the mail actually produced. Pinned like NotificationLocaleTest, since
+    // CI may override phpunit.xml's mailer/queue.
+    config(['mail.default' => 'array', 'queue.default' => 'sync']);
+
+    $admin = User::factory()->admin()->create();
+    $request = PartRequest::factory()->create(['status' => RequestStatus::VendorInquiry]);
+    $buyerUser = $request->buyer->user;
+    $responses = collect([[30_000, QualityRank::A], [50_000, QualityRank::S], [45_000, QualityRank::B]])
+        ->map(fn (array $quote, int $i) => VendorResponse::factory()->create([
+            'part_request_id' => $request->id,
+            'vendor_id' => VendorProfile::factory()->create(['company_name' => "Secret Vendor {$i}"])->id,
+            'cost_price' => $quote[0],
+            'quality_rank' => $quote[1],
+        ]));
+
+    Livewire::actingAs($admin)
+        ->test(RequestDetail::class, ['partRequest' => $request])
+        ->set('selectedResponseIdsToPresent', $responses->pluck('id')->all())
+        ->call('presentSelectedQuotes')
+        ->assertHasNoErrors();
+
+    expect(PresentedQuote::count())->toBe(3)
+        ->and($buyerUser->notifications()->count())->toBe(1)
+        ->and($buyerUser->notifications()->sole()->data['option_count'])->toBe(3)
+        ->and($buyerUser->notifications()->sole()->data['buyer_price'])->toBe(36_000);
+
+    $sent = Mail::mailer('array')->getSymfonyTransport()->messages()
+        ->filter(fn ($message) => collect($message->getOriginalMessage()->getTo())->contains(fn ($address) => $address->getAddress() === $buyerUser->email));
+
+    expect($sent)->toHaveCount(1);
+
+    $html = $sent->first()->getOriginalMessage()->getHtmlBody();
+
+    // 30,000 -> 36,000; 50,000 -> 60,000; 45,000 -> 54,000 (20%, ¥2,000 floor)
+    foreach (['Option 1', 'Option 2', 'Option 3', '¥36,000', '¥60,000', '¥54,000'] as $expected) {
+        expect($html)->toContain($expected);
+    }
+
+    // Margins 9,000 and 10,000 must not appear either (the 6,000 margin
+    // can't be checked as a string: it's a substring of ¥36,000).
+    foreach (['Secret Vendor', '30,000', '50,000', '45,000', '10,000', '9,000'] as $forbidden) {
+        expect($html)->not->toContain($forbidden);
+    }
+});
+
+it('still sends one notification for the presented quotes when part of a batch is refused', function () {
+    Notification::fake();
+
+    $admin = User::factory()->admin()->create();
+    $request = PartRequest::factory()->create(['status' => RequestStatus::VendorInquiry]);
+    $already = VendorResponse::factory()->create(['part_request_id' => $request->id, 'vendor_id' => VendorProfile::factory()->create()->id, 'cost_price' => 30_000]);
+    $fresh = VendorResponse::factory()->create(['part_request_id' => $request->id, 'vendor_id' => VendorProfile::factory()->create()->id, 'cost_price' => 50_000]);
+    app(PresentQuoteAction::class)->execute($request, $already);
+
+    Livewire::actingAs($admin)
+        ->test(RequestDetail::class, ['partRequest' => $request->fresh()])
+        ->set('selectedResponseIdsToPresent', [$already->id, $fresh->id])
+        ->call('presentSelectedQuotes')
+        ->assertDispatched('toast', message: __('admin.request_detail.presented_toast', ['count' => 1]), type: 'success');
+
+    // One from the earlier single present, one for this batch.
+    Notification::assertSentToTimes($request->buyer->user, QuotePresentedNotification::class, 2);
+    expect(Notification::sent($request->buyer->user, QuotePresentedNotification::class)->last()->toArray($request->buyer->user)['option_count'])->toBe(1);
+});
+
+it('sends no notification when every quote in a batch is refused', function () {
+    Notification::fake();
+
+    $admin = User::factory()->admin()->create();
+    $request = PartRequest::factory()->create(['status' => RequestStatus::VendorInquiry]);
+    $noStock = VendorResponse::factory()->noStock()->create(['part_request_id' => $request->id, 'vendor_id' => VendorProfile::factory()->create()->id]);
+
+    Livewire::actingAs($admin)
+        ->test(RequestDetail::class, ['partRequest' => $request])
+        ->set('selectedResponseIdsToPresent', [$noStock->id])
+        ->call('presentSelectedQuotes')
+        ->assertHasErrors('presentQuote');
+
+    Notification::assertNothingSentTo($request->buyer->user);
+});
+
 // --- 無償 (free) flow (CLAUDE.md §14 Phase 4 slice 5) ---------------------
 
 it('presents a batch as free (無償) when checked, forcing buyer_price and shipping_fee to zero', function () {
+    Notification::fake();
+
     $admin = User::factory()->admin()->create();
     $request = PartRequest::factory()->create(['status' => RequestStatus::VendorInquiry]);
     $vendorA = VendorProfile::factory()->create();
@@ -256,6 +344,11 @@ it('presents a batch as free (無償) when checked, forcing buyer_price and ship
         ->and(PresentedQuote::where('vendor_response_id', $responseA->id)->value('shipping_fee'))->toBe(0)
         ->and(PresentedQuote::where('vendor_response_id', $responseA->id)->value('is_free'))->toBeTrue()
         ->and(PresentedQuote::where('vendor_response_id', $responseB->id)->value('is_free'))->toBeTrue();
+
+    // One notification for the free batch too, showing both options as Free.
+    Notification::assertSentToTimes($request->buyer->user, QuotePresentedNotification::class, 1);
+    expect(Notification::sent($request->buyer->user, QuotePresentedNotification::class)->sole()->toMail($request->buyer->user)->viewData['rows'])
+        ->toBe([['Option 1', strtoupper($responseA->quality_rank->value), 'Free'], ['Option 2', strtoupper($responseB->quality_rank->value), 'Free']]);
 });
 
 it('shows the free quote\'s frozen ¥0 buyer price and shipping fee once presented, not the live preview', function () {

@@ -167,7 +167,7 @@ it('tells only the buyer about a presented quote, never the vendor\'s identity o
     Notification::assertNotSentTo($vendor->user, QuotePresentedNotification::class);
 });
 
-it('lists every presented option in the buyer\'s quote email by grade and buyer price only -- never cost, margin or vendor', function () {
+it('sends ONE buyer notification for a batch, listing every option by grade and buyer price only -- never cost, margin or vendor', function () {
     Notification::fake();
 
     $buyer = BuyerProfile::factory()->create();
@@ -181,11 +181,24 @@ it('lists every presented option in the buyer\'s quote email by grade and buyer 
         'part_request_id' => $request->id, 'vendor_id' => $vendorB->id, 'cost_price' => 50_000, 'quality_rank' => QualityRank::S,
     ]);
 
-    app(PresentQuoteAction::class)->execute($request, $responseA); // margin 9,000 -> 54,000
-    app(PresentQuoteAction::class)->execute($request->fresh(), $responseB); // margin 10,000 -> 60,000
+    app(PresentQuoteAction::class)->executeBatch($request, [
+        ['response' => $responseA, 'shipping_fee_override' => null, 'shipping_fee_override_reason' => null], // margin 9,000 -> 54,000
+        ['response' => $responseB, 'shipping_fee_override' => null, 'shipping_fee_override_reason' => null], // margin 10,000 -> 60,000
+    ]);
 
-    $mail = Notification::sent($buyer->user, QuotePresentedNotification::class)->last()->toMail($buyer->user);
-    $rendered = $mail->subject.(string) $mail->render();
+    Notification::assertSentToTimes($buyer->user, QuotePresentedNotification::class, 1);
+    Notification::assertNotSentTo($vendorA->user, QuotePresentedNotification::class);
+    Notification::assertNotSentTo($vendorB->user, QuotePresentedNotification::class);
+
+    $notification = Notification::sent($buyer->user, QuotePresentedNotification::class)->sole();
+    $data = $notification->toArray($buyer->user);
+
+    expect($data['option_count'])->toBe(2)
+        ->and($data['buyer_price'])->toBe(54_000)
+        ->and($data)->not->toHaveKeys(['cost_price', 'vendor_id', 'vendor_response_id', 'vendor_company_name']);
+
+    $mail = $notification->toMail($buyer->user);
+    $rendered = json_encode($data).$mail->subject.(string) $mail->render();
 
     expect($rendered)->toContain('Option 1')
         ->and($rendered)->toContain('Option 2')

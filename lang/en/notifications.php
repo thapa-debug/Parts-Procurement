@@ -36,6 +36,14 @@ return [
         'payment_confirmed_admin_url' => ':buyer_company_name paid for request :request_code -- ready to purchase the part from the reference URL.',
     ],
 
+    // Count-aware bell lines, used instead of the matching `types` line when
+    // the stored record carries an option_count (NotificationCenter::
+    // notificationText()). quote_presented: one record per presentation
+    // batch, buyer_price is the lowest price in the batch.
+    'types_counted' => [
+        'quote_presented' => '{1} A new quote is available for :request_code -- ¥:buyer_price.|[2,*] :count new quote options are available for :request_code, from ¥:buyer_price.',
+    ],
+
     // Column headings + cells of the details table in the buyer quote emails
     // (resources/views/mail/buyer/quote-ready.blade.php). Buyer-safe only:
     // the option number, the grade and the marked-up price -- never cost,

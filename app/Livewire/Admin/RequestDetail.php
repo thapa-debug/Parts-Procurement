@@ -11,7 +11,6 @@ use App\Enums\PaymentStatus;
 use App\Enums\RequestStatus;
 use App\Enums\VendorStatus;
 use App\Exceptions\PaymentNotConfirmedException;
-use App\Exceptions\PresentQuoteNotAllowedException;
 use App\Exceptions\RequestCannotBeBroadcastException;
 use App\Exceptions\ShippingBracketNotConfiguredException;
 use App\Exceptions\UrlSourcingNotAllowedException;
@@ -171,7 +170,9 @@ class RequestDetail extends Component
      * then silently pulled out from under them) -- presenting is final. A
      * response that fails (already presented, turned no-stock, etc. -- e.g.
      * a second admin tab) is skipped rather than aborting the whole batch;
-     * only a total failure surfaces an error.
+     * only a total failure surfaces an error. PresentQuoteAction::
+     * executeBatch() owns that skipping and sends the buyer ONE notification
+     * for the whole batch.
      */
     public function presentSelectedQuotes(PresentQuoteAction $action): void
     {
@@ -187,20 +188,20 @@ class RequestDetail extends Component
 
         $this->validate($this->overrideRules());
 
-        $presentedCount = 0;
+        $items = [];
 
         foreach (VendorResponse::query()->find($this->selectedResponseIdsToPresent) as $vendorResponse) {
             $override = $this->presentAsFree ? null : ($this->shippingFeeOverrides[$vendorResponse->id] ?? '');
             $override = $override === '' || $override === null ? null : (int) $override;
-            $reason = $override !== null ? ($this->shippingFeeOverrideReasons[$vendorResponse->id] ?? null) : null;
 
-            try {
-                $action->execute($this->partRequest, $vendorResponse, $override, $reason, $this->presentAsFree);
-                $presentedCount++;
-            } catch (PresentQuoteNotAllowedException $e) {
-                report($e);
-            }
+            $items[] = [
+                'response' => $vendorResponse,
+                'shipping_fee_override' => $override,
+                'shipping_fee_override_reason' => $override !== null ? ($this->shippingFeeOverrideReasons[$vendorResponse->id] ?? null) : null,
+            ];
         }
+
+        $presentedCount = $action->executeBatch($this->partRequest, $items, $this->presentAsFree)->count();
 
         $this->partRequest = $this->partRequest->fresh();
         $this->reset('selectedResponseIdsToPresent', 'shippingFeeOverrides', 'shippingFeeOverrideReasons', 'presentAsFree');

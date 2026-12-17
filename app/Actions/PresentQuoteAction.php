@@ -11,6 +11,7 @@ use App\Models\VendorResponse;
 use App\Notifications\QuotePresentedNotification;
 use App\Services\PricingService;
 use App\Services\ShippingCalculator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -57,6 +58,14 @@ use Throwable;
  * and paid presented quotes -- once one is presented, every later one for
  * the same request must match its is_free value, enforced here rather
  * than left to SelectQuoteAction/checkout to discover.
+ *
+ * Buyer notification: ONE QuotePresentedNotification per presentation
+ * batch, never one per quote. executeBatch() presents every item, then
+ * notifies once about the quotes that were actually presented; execute()
+ * is a batch of one. Each quote is still its own transaction, and a quote
+ * that is refused (already presented, turned no-stock, ...) is skipped and
+ * reported without aborting the rest -- the same partial-success behaviour
+ * the admin's batch present already relied on.
  */
 class PresentQuoteAction
 {
@@ -65,12 +74,64 @@ class PresentQuoteAction
         private ShippingCalculator $shippingCalculator,
     ) {}
 
+    /**
+     * Presents a single quote and notifies the buyer about it.
+     */
     public function execute(
         PartRequest $partRequest,
         VendorResponse $vendorResponse,
         ?int $shippingFeeOverride = null,
         ?string $shippingFeeOverrideReason = null,
         bool $isFree = false,
+    ): PresentedQuote {
+        $presentedQuote = $this->present($partRequest, $vendorResponse, $shippingFeeOverride, $shippingFeeOverrideReason, $isFree);
+
+        $this->notifyBuyer($partRequest, new Collection([$presentedQuote]));
+
+        return $presentedQuote;
+    }
+
+    /**
+     * Presents several quotes in one admin action and notifies the buyer
+     * once, listing them together. A refused item is skipped and reported;
+     * if none could be presented, nothing is sent and the result is empty.
+     *
+     * @param  list<array{response: VendorResponse, shipping_fee_override: ?int, shipping_fee_override_reason: ?string}>  $items
+     * @return Collection<int, PresentedQuote> the quotes actually presented
+     */
+    public function executeBatch(PartRequest $partRequest, array $items, bool $isFree = false): Collection
+    {
+        $presented = [];
+
+        foreach ($items as $item) {
+            try {
+                $presented[] = $this->present(
+                    $partRequest,
+                    $item['response'],
+                    $item['shipping_fee_override'],
+                    $item['shipping_fee_override_reason'],
+                    $isFree,
+                );
+            } catch (PresentQuoteNotAllowedException $e) {
+                report($e);
+            }
+        }
+
+        $presentedQuotes = new Collection($presented);
+
+        if ($presentedQuotes->isNotEmpty()) {
+            $this->notifyBuyer($partRequest, $presentedQuotes);
+        }
+
+        return $presentedQuotes;
+    }
+
+    private function present(
+        PartRequest $partRequest,
+        VendorResponse $vendorResponse,
+        ?int $shippingFeeOverride,
+        ?string $shippingFeeOverrideReason,
+        bool $isFree,
     ): PresentedQuote {
         $statusAllowsPresenting = in_array(
             $partRequest->status,
@@ -155,15 +216,22 @@ class PresentQuoteAction
             return $presentedQuote;
         });
 
-        // Best-effort: a failed send must never undo a successful present
-        // (CLAUDE.md §10) -- same try/catch(Throwable)+report() shape as
-        // RegisterBuyerAction's verification email.
+        return $presentedQuote;
+    }
+
+    /**
+     * Best-effort: a failed send must never undo a successful present
+     * (CLAUDE.md §10) -- same try/catch(Throwable)+report() shape as
+     * RegisterBuyerAction's verification email.
+     *
+     * @param  Collection<int, PresentedQuote>  $presentedQuotes
+     */
+    private function notifyBuyer(PartRequest $partRequest, Collection $presentedQuotes): void
+    {
         try {
-            $partRequest->buyer->user?->notify(new QuotePresentedNotification($presentedQuote));
+            $partRequest->buyer->user?->notify(new QuotePresentedNotification($partRequest, $presentedQuotes));
         } catch (Throwable $e) {
             report($e);
         }
-
-        return $presentedQuote;
     }
 }

@@ -8,7 +8,9 @@ use App\Models\User;
 use App\Notifications\BuyerApprovedNotification;
 use App\Notifications\PartRequestSubmittedNotification;
 use App\Notifications\QuotePresentedNotification;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -43,11 +45,43 @@ it('formats the marked-up buyer_price with thousands separators in the rendered 
     $request = PartRequest::factory()->for($buyerProfile, 'buyer')->create();
     $presentedQuote = PresentedQuote::factory()->for($request, 'partRequest')->create(['buyer_price' => 54_000]);
 
-    $buyerProfile->user->notify(new QuotePresentedNotification($presentedQuote));
+    $buyerProfile->user->notify(new QuotePresentedNotification($request, new Collection([$presentedQuote])));
 
     Livewire::actingAs($buyerProfile->user)
         ->test(NotificationCenter::class)
         ->assertSee('54,000');
+});
+
+it('renders one count-aware line for a batch of presented quotes, from the lowest price', function () {
+    $buyerProfile = BuyerProfile::factory()->create();
+    $request = PartRequest::factory()->for($buyerProfile, 'buyer')->create();
+    $quotes = new Collection([
+        PresentedQuote::factory()->for($request, 'partRequest')->create(['buyer_price' => 60_000]),
+        PresentedQuote::factory()->for($request, 'partRequest')->create(['buyer_price' => 54_000]),
+    ]);
+
+    $buyerProfile->user->notify(new QuotePresentedNotification($request, $quotes));
+
+    Livewire::actingAs($buyerProfile->user)
+        ->test(NotificationCenter::class)
+        ->assertSee(trans_choice('notifications.types_counted.quote_presented', 2, [
+            'count' => 2,
+            'request_code' => $request->request_code,
+            'buyer_price' => '54,000',
+        ]));
+});
+
+it('still renders a quote_presented record stored before batching (no option_count)', function () {
+    $buyerProfile = BuyerProfile::factory()->create();
+    $buyerProfile->user->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => QuotePresentedNotification::class,
+        'data' => ['type' => 'quote_presented', 'request_id' => 1, 'request_code' => 'REQ-000001', 'buyer_price' => 54_000, 'url' => '/'],
+    ]);
+
+    Livewire::actingAs($buyerProfile->user)
+        ->test(NotificationCenter::class)
+        ->assertSee(__('notifications.types.quote_presented', ['request_code' => 'REQ-000001', 'buyer_price' => '54,000']));
 });
 
 it('marks a notification read and redirects to its url when clicked', function () {

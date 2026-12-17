@@ -103,7 +103,7 @@ it('renders the URL quote-ready email with real text', function () {
 it('renders the presented-quote email with real text', function (int $optionCount) {
     $request = PartRequest::factory()->for(BuyerProfile::factory(), 'buyer')->create(['status' => RequestStatus::Quoted]);
     $quotes = PresentedQuote::factory()->count($optionCount)->create(['part_request_id' => $request->id]);
-    $notification = new QuotePresentedNotification($quotes->last());
+    $notification = new QuotePresentedNotification($request, $quotes);
     $mail = $notification->toMail($request->buyer->user);
 
     expectFullyTranslated($mail->toArray(), $notification->toArray($request->buyer->user), renderedMailText($mail));

@@ -5,6 +5,7 @@ namespace App\Livewire;
 use Illuminate\Contracts\View\View;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Lang;
 use Livewire\Component;
 
 /**
@@ -61,6 +62,14 @@ class NotificationCenter extends Component
 
         if (isset($params['buyer_price'])) {
             $params['buyer_price'] = number_format($params['buyer_price']);
+        }
+
+        // A record that carries a count (e.g. a batch of presented quotes)
+        // gets its count-aware line from notifications.types_counted, when
+        // one exists. Older records stored before the count existed keep
+        // their plain notifications.types line.
+        if (isset($params['option_count']) && Lang::has('notifications.types_counted.'.$params['type'])) {
+            return trans_choice('notifications.types_counted.'.$params['type'], $params['option_count'], $params);
         }
 
         return __('notifications.types.'.$params['type'], $params);

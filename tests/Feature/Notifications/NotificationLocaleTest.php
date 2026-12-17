@@ -9,6 +9,7 @@ use App\Models\VendorProfile;
 use App\Notifications\PartRequestSubmittedNotification;
 use App\Notifications\QuotePresentedNotification;
 use App\Notifications\RequestBroadcastNotification;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\SentMessage;
 use Illuminate\Support\Facades\Mail;
@@ -86,7 +87,7 @@ it('keeps buyer email in English', function () {
     $quote = PresentedQuote::factory()->create();
     $buyerUser = $quote->partRequest->buyer->user;
 
-    $buyerUser->notify(new QuotePresentedNotification($quote));
+    $buyerUser->notify(new QuotePresentedNotification($quote->partRequest, new Collection([$quote])));
 
     $mail = lastSentMail();
 
