@@ -436,3 +436,73 @@ it('never shows the confirmed status to another invited vendor', function () {
         ->assertDontSee(__('vendor.request_response.confirmed_heading'))
         ->assertDontSee(__('vendor.request_response.next_steps_heading'));
 });
+
+// --- layout (VendorQuoteEN board) -----------------------------------------------
+
+function invitedVendorAndRequest(array $requestAttributes = []): array
+{
+    $vendorUser = User::factory()->vendor()->create();
+    $vendorProfile = VendorProfile::factory()->for($vendorUser)->create();
+    $request = PartRequest::factory()->create($requestAttributes);
+    $request->vendors()->attach($vendorProfile->id, ['invited_at' => now()]);
+
+    return [$request, $vendorUser, $vendorProfile];
+}
+
+it('shows "Create quote" with grade cards bound to quality_rank, the photo helper and the note box before replying', function () {
+    [$request, $vendorUser] = invitedVendorAndRequest(['memo' => 'Please check the mounting tabs.']);
+
+    $component = Livewire::actingAs($vendorUser)
+        ->test(RequestResponse::class, ['partRequest' => $request])
+        ->assertSee(__('vendor.request_response.heading_create'))
+        ->assertDontSee(__('vendor.request_response.heading_replied'))
+        ->assertSee(__('vendor.request_response.note_box_label'))
+        ->assertSee('Please check the mounting tabs.')
+        ->assertSee(__('vendor.request_response.photos_help', ['max' => config('vendor.max_response_photos')]))
+        ->assertSee(__('vendor.request_response.no_stock_button'));
+
+    foreach (QualityRank::cases() as $rank) {
+        $component->assertSeeHtml('type="radio" wire:model="quality_rank" value="'.$rank->value.'"')
+            ->assertSee(__('ui.rank.'.$rank->value));
+    }
+});
+
+it('switches to "Your quote" with the price, grade and lead time once replied -- and drops the form and no-stock card', function () {
+    [$request, $vendorUser, $vendorProfile] = invitedVendorAndRequest();
+    VendorResponse::factory()->create([
+        'part_request_id' => $request->id,
+        'vendor_id' => $vendorProfile->id,
+        'cost_price' => 23_500,
+        'quality_rank' => QualityRank::B,
+        'lead_time' => LeadTime::Within1Week,
+    ]);
+
+    Livewire::actingAs($vendorUser)
+        ->test(RequestResponse::class, ['partRequest' => $request])
+        ->assertSee(__('vendor.request_response.heading_replied'))
+        ->assertSee('¥23,500')
+        ->assertSee(__('ui.rank.b'))
+        ->assertSee(__('enums.lead_time.within_1_week'))
+        ->assertDontSee(__('vendor.request_response.submit_button'))
+        ->assertDontSee(__('vendor.request_response.no_stock_button'));
+});
+
+it('shows no note box when the request has no note', function () {
+    [$request, $vendorUser] = invitedVendorAndRequest(['memo' => null]);
+
+    Livewire::actingAs($vendorUser)
+        ->test(RequestResponse::class, ['partRequest' => $request])
+        ->assertDontSee(__('vendor.request_response.note_box_label'));
+});
+
+it('drops the "we will contact you if selected" line once the order is confirmed to this vendor', function () {
+    [$request, $confirmedUser, $otherUser] = confirmedOrderWithTwoVendors();
+
+    Livewire::actingAs($confirmedUser)
+        ->test(RequestResponse::class, ['partRequest' => $request])
+        ->assertDontSee(__('vendor.request_response.submitted_help'));
+
+    Livewire::actingAs($otherUser)
+        ->test(RequestResponse::class, ['partRequest' => $request])
+        ->assertSee(__('vendor.request_response.submitted_help'));
+});

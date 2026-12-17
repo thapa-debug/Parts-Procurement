@@ -55,22 +55,21 @@ class RequestResponse extends Component
     public string $height_cm = '';
 
     /**
-     * Array-typed, but the file input in the Blade view deliberately has no
-     * `multiple` HTML attribute, and drag-and-drop never binds `wire:model`
-     * either. Livewire's S3 upload driver flatly rejects a request where the
-     * client reports more than one file selected in a single change event
-     * (`S3DoesntSupportMultipleFileUploads`) -- but a single-file input
-     * bound to an array property is a documented, fully S3-safe Livewire
-     * pattern: each selection uploads as one file (`$isMultiple` is false),
-     * and `WithFileUploads::_finishUpload()` itself appends it onto the
-     * existing array rather than replacing it (see the vendor's own "if the
-     * property is an array, but the upload ISN'T set to multiple, then
-     * APPEND" comment in that method). Both entry points (click-to-browse
-     * and drag-and-drop) funnel through the same Alpine `uploadFiles()`
-     * helper in the Blade view, which loops over whatever `FileList` it's
-     * given and calls `$wire.$upload()` once per file, sequentially --
-     * never `$wire.$uploadMultiple()`. removePhoto() below lets the vendor
-     * drop one before submitting.
+     * Array-typed, and uploaded one file at a time. Livewire's S3 upload
+     * driver flatly rejects a request where the client reports more than
+     * one file in a single upload (`S3DoesntSupportMultipleFileUploads`),
+     * so the file input in the Blade view has NO wire:model: its `multiple`
+     * attribute only lets the vendor pick several files in the dialog.
+     * Both entry points (click-to-browse and drag-and-drop) funnel through
+     * the same Alpine `uploadFiles()` helper, which loops over whatever
+     * `FileList` it's given and calls `$wire.$upload()` once per file,
+     * sequentially -- never `$wire.$uploadMultiple()`. Each call is a
+     * single-file upload (`$isMultiple` is false), and
+     * `WithFileUploads::_finishUpload()` appends it onto this array rather
+     * than replacing it (see the vendor's own "if the property is an array,
+     * but the upload ISN'T set to multiple, then APPEND" comment in that
+     * method). removePhoto() below lets the vendor drop one before
+     * submitting.
      *
      * @var array<int, TemporaryUploadedFile>
      */
