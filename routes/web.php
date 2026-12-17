@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\StripeWebhookController;
+use App\Http\Controllers\VendorInvoiceController;
 use App\Livewire\Admin\BuyerDetail;
 use App\Livewire\Admin\BuyerMaster;
 use App\Livewire\Admin\Dashboard;
@@ -83,6 +84,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/settings', Settings::class)->name('settings');
     Route::get('/requests', RequestBoard::class)->name('requests.index');
     Route::get('/requests/{partRequest}', RequestDetail::class)->name('requests.show');
+    Route::get('/requests/{partRequest}/vendor-invoice', VendorInvoiceController::class)->name('requests.vendor-invoice');
 });
 
 Route::prefix('buyer')->name('buyer.')->middleware(['auth', 'buyer'])->group(function () {
@@ -96,6 +98,7 @@ Route::prefix('buyer')->name('buyer.')->middleware(['auth', 'buyer'])->group(fun
 Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'vendor'])->group(function () {
     Route::get('/inbox', Inbox::class)->name('inbox');
     Route::get('/inbox/{partRequest}', RequestResponse::class)->name('inbox.show');
+    Route::get('/inbox/{partRequest}/invoice', VendorInvoiceController::class)->name('inbox.invoice');
 });
 
 // Deliberately outside every auth/role middleware group above -- Stripe's

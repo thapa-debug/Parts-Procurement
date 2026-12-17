@@ -15,20 +15,74 @@
     </h1>
 
     {{-- Only ever set for the vendor this order was confirmed to -- see
-    RequestResponse::render(). No shipment actions here (Phase 5). --}}
+    RequestResponse::render(). Leg 1 of fulfilment lives here too: the
+    "mark as shipped / handed over" form while the order waits on them
+    (design 10b), then a read-only record of it (design 10c). --}}
     @if ($deliveryAddress)
+        @php
+            $shippedAt = $deliveryAddress->vendor_shipped_at;
+            $handedOver = $shippedAt && $deliveryAddress->vendor_tracking === null;
+            $receivedAt = $deliveryAddress->received_at_warehouse_at;
+            [$badge, $heading, $help] = match (true) {
+                $receivedAt !== null => ['ship.received_badge', 'ship.received_heading', 'ship.received_help'],
+                $shippedAt !== null => ['ship.shipped_badge', $handedOver ? 'ship.handed_over_heading' : 'ship.shipped_heading', 'ship.shipped_help'],
+                default => ['confirmed_badge', 'confirmed_heading', 'confirmed_help'],
+            };
+        @endphp
         <section class="mt-6 overflow-hidden rounded-card border border-success/30 bg-surface">
             <div class="border-b border-success/20 bg-[#e2f4e8] px-6 py-4">
                 <span class="inline-flex items-center gap-1 rounded-full bg-success px-2.5 py-0.5 text-xs font-semibold text-white">
                     <svg class="size-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                         <path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 111.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd" />
                     </svg>
-                    {{ __('vendor.request_response.confirmed_badge') }}
+                    {{ __('vendor.request_response.'.$badge) }}
                 </span>
-                <h2 class="mt-2 text-[17px] font-semibold text-[#17603a]">{{ __('vendor.request_response.confirmed_heading') }}</h2>
-                <p class="mt-0.5 text-sm text-ink-muted">{{ __('vendor.request_response.confirmed_help') }}</p>
+                <h2 class="mt-2 text-[17px] font-semibold text-[#17603a]">{{ __('vendor.request_response.'.$heading) }}</h2>
+                <p class="mt-0.5 text-sm text-ink-muted">{{ __('vendor.request_response.'.$help) }}</p>
             </div>
 
+            @if ($shippedAt)
+                {{-- Design 10c: what they told us, read-only. --}}
+                <div class="p-6">
+                    <h3 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">{{ __('vendor.request_response.ship.summary_heading') }}</h3>
+                    <dl class="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                        <div class="flex justify-between gap-4 border-b border-line-soft pb-2">
+                            <dt class="text-ink-muted">{{ __('vendor.request_response.ship.method_label') }}</dt>
+                            <dd class="text-right font-medium text-ink">{{ __($handedOver ? 'vendor.request_response.ship.mode_handover' : 'vendor.request_response.ship.mode_ship') }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-4 border-b border-line-soft pb-2">
+                            <dt class="text-ink-muted">{{ __('vendor.request_response.ship.shipped_at_label') }}</dt>
+                            <dd class="text-right font-medium text-ink">{{ $shippedAt->format('Y-m-d H:i') }}</dd>
+                        </div>
+                        @unless ($handedOver)
+                            <div class="flex justify-between gap-4 border-b border-line-soft pb-2">
+                                <dt class="text-ink-muted">{{ __('vendor.request_response.ship.carrier_label') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ \App\Support\Carrier::label($deliveryAddress->vendor_carrier) }}</dd>
+                            </div>
+                            <div class="flex justify-between gap-4 border-b border-line-soft pb-2">
+                                <dt class="text-ink-muted">{{ __('vendor.request_response.ship.tracking_label') }}</dt>
+                                <dd class="text-right font-mono font-medium break-all text-ink">{{ $deliveryAddress->vendor_tracking }}</dd>
+                            </div>
+                        @endunless
+                        <div class="flex justify-between gap-4 border-b border-line-soft pb-2">
+                            <dt class="text-ink-muted">{{ __('vendor.request_response.ship.invoice_summary_label') }}</dt>
+                            <dd class="text-right font-medium text-ink">
+                                @if ($deliveryAddress->vendor_invoice_path)
+                                    <a href="{{ route('vendor.inbox.invoice', $deliveryAddress) }}" class="text-brand hover:underline">{{ __('vendor.request_response.ship.invoice_link') }}</a>
+                                @else
+                                    {{ __('vendor.request_response.ship.invoice_none') }}
+                                @endif
+                            </dd>
+                        </div>
+                        @if ($receivedAt)
+                            <div class="flex justify-between gap-4 border-b border-line-soft pb-2">
+                                <dt class="text-ink-muted">{{ __('vendor.request_response.ship.received_at_label') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $receivedAt->format('Y-m-d H:i') }}</dd>
+                            </div>
+                        @endif
+                    </dl>
+                </div>
+            @else
             <div class="grid gap-6 p-6 sm:grid-cols-2">
                 <div x-data="{ copied: false }">
                     <div class="flex items-center justify-between gap-3">
@@ -66,6 +120,100 @@
                     </ol>
                 </div>
             </div>
+            @endif
+
+            @if ($canMarkShipped && ! $blockedReason)
+                {{-- Design 10b 発送登録: Leg 1, shaped by the vendor's own
+                delivery_method -- carry: hand-over only; deliver: ship only;
+                both: they choose for this order. --}}
+                <form wire:submit="markShipped" wire:confirm="{{ __('vendor.request_response.ship.confirm') }}" class="space-y-5 border-t border-line-soft p-6">
+                    <div>
+                        <h3 class="text-[15px] font-semibold text-ink">{{ __('vendor.request_response.ship.form_heading') }}</h3>
+                        <p class="mt-0.5 text-[13px] text-ink-muted">{{ __('vendor.request_response.ship.form_help') }}</p>
+                    </div>
+
+                    @if ($deliveryMethod->allowsHandOver() && $deliveryMethod->allowsShipping())
+                        <fieldset>
+                            <legend class="{{ $labelClass }}">{{ __('vendor.request_response.ship.mode_label') }} <x-required-mark /></legend>
+                            <div class="mt-1.5 grid gap-2 sm:grid-cols-2">
+                                @foreach (['ship', 'handover'] as $mode)
+                                    <label class="flex cursor-pointer flex-col rounded-field border border-line-input bg-surface px-3.5 py-3 transition hover:border-brand/40 has-checked:border-2 has-checked:border-brand has-checked:bg-brand-tint has-focus-visible:ring-2 has-focus-visible:ring-brand/40">
+                                        <input type="radio" wire:model.live="ship_mode" value="{{ $mode }}" class="sr-only">
+                                        <span class="text-sm font-semibold text-ink">{{ __('vendor.request_response.ship.mode_'.$mode) }}</span>
+                                        <span class="mt-0.5 text-xs text-ink-muted">{{ __('vendor.request_response.ship.mode_'.$mode.'_help') }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                    @elseif ($deliveryMethod->allowsHandOver())
+                        <p class="rounded-field bg-brand-tint px-3.5 py-3 text-sm text-ink">{{ __('vendor.request_response.ship.mode_handover_help') }}</p>
+                    @endif
+                    @error('ship_mode')
+                        <p class="{{ $errorClass }}">{{ $message }}</p>
+                    @enderror
+
+                    @if ($ship_mode === 'ship')
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div class="flex flex-col gap-1.5">
+                                <label for="vendor_carrier" class="{{ $labelClass }}">{{ __('vendor.request_response.ship.carrier_label') }} <x-required-mark /></label>
+                                <select id="vendor_carrier" wire:model.live="vendor_carrier" class="{{ $controlClass('vendor_carrier') }} h-[46px] px-3.5">
+                                    <option value="">{{ __('vendor.request_response.ship.carrier_placeholder') }}</option>
+                                    @foreach ($domesticCarriers as $carrierKey)
+                                        <option value="{{ $carrierKey }}">{{ __('carriers.'.$carrierKey) }}</option>
+                                    @endforeach
+                                </select>
+                                @error('vendor_carrier')
+                                    <p class="{{ $errorClass }}">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <x-ui.field
+                                name="vendor_tracking"
+                                :label="__('vendor.request_response.ship.tracking_label')"
+                                required
+                                wire:model="vendor_tracking"
+                                autocomplete="off"
+                                class="font-mono"
+                            />
+
+                            @if ($vendor_carrier === 'other')
+                                <x-ui.field
+                                    name="vendor_carrier_other"
+                                    :label="__('vendor.request_response.ship.carrier_other_label')"
+                                    required
+                                    wire:model="vendor_carrier_other"
+                                />
+                            @endif
+                        </div>
+                    @endif
+
+                    <div class="flex flex-col gap-1.5">
+                        <label for="vendor_invoice" class="{{ $labelClass }}">{{ __('vendor.request_response.ship.invoice_label') }}</label>
+                        <input
+                            id="vendor_invoice"
+                            type="file"
+                            wire:model="vendor_invoice"
+                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                            class="block w-full text-sm text-ink-muted file:mr-3 file:h-10 file:rounded-field file:border file:border-line-input file:bg-white file:px-4 file:text-sm file:font-[550] file:text-ink hover:file:bg-canvas"
+                        >
+                        <p class="text-xs text-ink-muted">{{ __('vendor.request_response.ship.invoice_help') }}</p>
+                        <p wire:loading wire:target="vendor_invoice" class="text-xs text-ink-muted">{{ __('vendor.request_response.ship.invoice_uploading') }}</p>
+                        @error('vendor_invoice')
+                            <p class="{{ $errorClass }}">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex justify-end border-t border-line-soft pt-5">
+                        <x-ui.button
+                            type="submit"
+                            size="lg"
+                            busy-target="markShipped,vendor_invoice"
+                        >
+                            {{ __($ship_mode === 'handover' ? 'vendor.request_response.ship.submit_handover' : 'vendor.request_response.ship.submit_ship') }}
+                        </x-ui.button>
+                    </div>
+                </form>
+            @endif
         </section>
     @endif
 

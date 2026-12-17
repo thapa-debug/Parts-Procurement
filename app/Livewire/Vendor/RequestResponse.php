@@ -2,10 +2,13 @@
 
 namespace App\Livewire\Vendor;
 
+use App\Actions\MarkVendorShippedAction;
 use App\Actions\SubmitVendorResponseAction;
 use App\Enums\LeadTime;
 use App\Enums\QualityRank;
+use App\Enums\RequestStatus;
 use App\Exceptions\VendorResponseNotAllowedException;
+use App\Exceptions\VendorShipmentNotAllowedException;
 use App\Models\PartRequest;
 use App\Models\User;
 use App\Models\VendorProfile;
@@ -82,6 +85,29 @@ class RequestResponse extends Component
 
     public bool $submitted = false;
 
+    /**
+     * The "Mark as shipped / handed over" form on a confirmed order
+     * (fulfillment_shipment_spec.md §7, Leg 1). ship_mode is 'handover' or
+     * 'ship'; mount() presets it when the vendor's delivery_method only
+     * allows one. vendor_carrier is a config('carriers.domestic') key, and
+     * vendor_carrier_other the typed name when that key is 'other'.
+     */
+    public string $ship_mode = '';
+
+    public string $vendor_carrier = '';
+
+    public string $vendor_carrier_other = '';
+
+    public string $vendor_tracking = '';
+
+    /**
+     * Optional invoice (§6) -- a single file, so a plain wire:model upload
+     * (not the one-at-a-time photo loop above).
+     *
+     * @var TemporaryUploadedFile|null
+     */
+    public $vendor_invoice = null;
+
     public function mount(PartRequest $partRequest): void
     {
         $this->authorize('respond', $partRequest);
@@ -96,6 +122,13 @@ class RequestResponse extends Component
             ->where('part_request_id', $this->partRequestId)
             ->where('vendor_id', $this->vendorProfile()->id)
             ->exists();
+
+        $deliveryMethod = $this->vendorProfile()->delivery_method;
+        $this->ship_mode = match (true) {
+            ! $deliveryMethod->allowsShipping() => 'handover',
+            ! $deliveryMethod->allowsHandOver() => 'ship',
+            default => '',
+        };
     }
 
     /**
@@ -214,6 +247,58 @@ class RequestResponse extends Component
         $this->dispatch('toast', message: __('vendor.request_response.submitted_no_stock'), type: 'success');
     }
 
+    public function markShipped(MarkVendorShippedAction $action): void
+    {
+        $this->authorize('act');
+
+        $partRequest = PartRequest::findOrFail($this->partRequestId);
+        $this->authorize('markVendorShipped', $partRequest);
+
+        $deliveryMethod = $this->vendorProfile()->delivery_method;
+        $modes = array_values(array_filter([
+            $deliveryMethod->allowsHandOver() ? 'handover' : null,
+            $deliveryMethod->allowsShipping() ? 'ship' : null,
+        ]));
+        $shipping = $this->ship_mode === 'ship';
+
+        $validated = $this->validate([
+            'ship_mode' => ['required', Rule::in($modes)],
+            'vendor_carrier' => [Rule::requiredIf($shipping), 'nullable', Rule::in(config('carriers.domestic'))],
+            'vendor_carrier_other' => [Rule::requiredIf($shipping && $this->vendor_carrier === 'other'), 'nullable', 'string', 'max:100'],
+            'vendor_tracking' => [Rule::requiredIf($shipping), 'nullable', 'string', 'max:100'],
+            'vendor_invoice' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+        ], [], [
+            'ship_mode' => __('vendor.request_response.ship.mode_label'),
+            'vendor_carrier' => __('vendor.request_response.ship.carrier_label'),
+            'vendor_carrier_other' => __('vendor.request_response.ship.carrier_other_label'),
+            'vendor_tracking' => __('vendor.request_response.ship.tracking_label'),
+            'vendor_invoice' => __('vendor.request_response.ship.invoice_label'),
+        ]);
+
+        $carrier = $validated['vendor_carrier'] === 'other' ? $validated['vendor_carrier_other'] : $validated['vendor_carrier'];
+
+        try {
+            $action->execute(
+                $partRequest,
+                $this->vendorProfile(),
+                handedOver: ! $shipping,
+                carrier: $shipping ? $carrier : null,
+                tracking: $shipping ? $validated['vendor_tracking'] : null,
+                invoice: $validated['vendor_invoice'] ?? null,
+            );
+        } catch (VendorShipmentNotAllowedException $e) {
+            report($e);
+            $message = __('vendor.request_response.ship.submit_error');
+            $this->addError('ship_mode', $message);
+            $this->dispatch('toast', message: $message, type: 'error');
+
+            return;
+        }
+
+        $this->reset(['vendor_carrier', 'vendor_carrier_other', 'vendor_tracking', 'vendor_invoice']);
+        $this->dispatch('toast', message: __($shipping ? 'vendor.request_response.ship.shipped_toast' : 'vendor.request_response.ship.handed_over_toast'), type: 'success');
+    }
+
     protected function vendorProfile(): VendorProfile
     {
         /** @var User $user */
@@ -237,11 +322,15 @@ class RequestResponse extends Component
         // the company receiving address snapshot. A separate, narrow query
         // so another invited vendor's page never even loads these columns,
         // and nothing about the buyer (shipping_*, buyer_id) is selected.
+        // It also carries this vendor's own Leg 1 shipment record (vendor_*,
+        // received_at_warehouse_at) -- never Leg 2, which is the buyer's.
         $deliveryAddress = PartRequest::query()
             ->select([
-                'id', 'receiving_label', 'receiving_recipient_name', 'receiving_phone',
+                'id', 'request_code', 'status', 'is_url_sourced', 'receiving_label', 'receiving_recipient_name', 'receiving_phone',
                 'receiving_postal_code', 'receiving_prefecture', 'receiving_city',
                 'receiving_address_line1', 'receiving_address_line2',
+                'vendor_shipped_at', 'vendor_carrier', 'vendor_tracking', 'vendor_invoice_path',
+                'received_at_warehouse_at',
             ])
             ->whereKey($this->partRequestId)
             ->where('confirmed_vendor_id', $this->vendorProfile()->id)
@@ -261,6 +350,11 @@ class RequestResponse extends Component
             // The vendor's own fixed delivery method -- picks the "bring /
             // ship / either" next-step line on a confirmed order.
             'deliveryMethod' => $deliveryAddress ? $this->vendorProfile()->delivery_method : null,
+            // The Leg 1 form: only while the order is still waiting on them.
+            'canMarkShipped' => $deliveryAddress
+                && ! $deliveryAddress->is_url_sourced
+                && $deliveryAddress->status === RequestStatus::OrderedToVendor,
+            'domesticCarriers' => config('carriers.domestic'),
             'maxPhotos' => $this->maxPhotos(),
         ])->title($partRequest->request_code);
     }

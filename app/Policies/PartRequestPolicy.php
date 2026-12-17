@@ -222,6 +222,34 @@ class PartRequestPolicy
     }
 
     /**
+     * Leg 1 of fulfilment (MarkVendorShippedAction): only the vendor this
+     * order was confirmed to. Whether the order is in the right status is
+     * the action's own business rule, not a role check.
+     */
+    public function markVendorShipped(User $user, PartRequest $partRequest): bool
+    {
+        return $this->isConfirmedVendor($user, $partRequest);
+    }
+
+    /**
+     * The vendor's uploaded invoice (vendor_invoice_path): the admin and
+     * the vendor who uploaded it -- never the buyer, never another vendor
+     * (fulfillment_shipment_spec.md §6).
+     */
+    public function viewVendorInvoice(User $user, PartRequest $partRequest): bool
+    {
+        return $user->isAdmin() || $this->isConfirmedVendor($user, $partRequest);
+    }
+
+    private function isConfirmedVendor(User $user, PartRequest $partRequest): bool
+    {
+        return $user->isVendor()
+            && $user->vendorProfile !== null
+            && $partRequest->confirmed_vendor_id !== null
+            && $partRequest->confirmed_vendor_id === $user->vendorProfile->id;
+    }
+
+    /**
      * No direct field-level edits are planned -- every status transition
      * is owned by a guarded Action (CLAUDE.md §5), not a raw model update.
      * Defined (false) for completeness/consistency with the other policies

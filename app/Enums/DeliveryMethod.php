@@ -18,4 +18,19 @@ enum DeliveryMethod: string
 
     // Vendor can do either.
     case Both = 'both';
+
+    /**
+     * Whether Leg 1 (MarkVendorShippedAction) may be recorded as a hand-over
+     * in person -- no carrier or tracking number.
+     */
+    public function allowsHandOver(): bool
+    {
+        return $this !== self::Deliver;
+    }
+
+    /** Whether Leg 1 may be recorded as shipped (carrier + tracking). */
+    public function allowsShipping(): bool
+    {
+        return $this !== self::Carry;
+    }
 }

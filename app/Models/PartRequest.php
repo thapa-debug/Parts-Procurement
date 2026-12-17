@@ -38,6 +38,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'receiving_city', 'receiving_address_line1', 'receiving_address_line2',
     'is_url_sourced', 'url_weight_kg', 'url_shipping_fee', 'url_shipping_fee_overridden',
     'url_shipping_fee_override_reason', 'url_purchase_reference',
+    'vendor_shipped_at', 'vendor_carrier', 'vendor_tracking', 'vendor_invoice_path',
+    'received_at_warehouse_at', 'shipped_to_buyer_at', 'buyer_carrier', 'buyer_tracking',
+    'delivered_at',
 ])]
 class PartRequest extends Model
 {
@@ -55,6 +58,10 @@ class PartRequest extends Model
         'is_url_sourced' => 'boolean',
         'url_weight_kg' => 'decimal:2',
         'url_shipping_fee_overridden' => 'boolean',
+        'vendor_shipped_at' => 'datetime',
+        'received_at_warehouse_at' => 'datetime',
+        'shipped_to_buyer_at' => 'datetime',
+        'delivered_at' => 'datetime',
     ];
 
     /**

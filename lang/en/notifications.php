@@ -34,6 +34,9 @@ return [
         'payment_confirmed_admin_free' => ':buyer_company_name\'s free (無償) order for :request_code is confirmed -- ready to confirm the order to the vendor.',
         // Admin-only: a URL-sourced order has no vendor to confirm to.
         'payment_confirmed_admin_url' => ':buyer_company_name paid for request :request_code -- ready to purchase the part from the reference URL.',
+        // Admin-only: Leg 1 done -- the vendor sent the part to Heiwa.
+        'vendor_shipped' => 'Part shipped to you — :request_code (:carrier · :tracking).',
+        'vendor_handed_over' => ':vendor_company_name handed over the part for :request_code in person.',
     ],
 
     // Count-aware bell lines, used instead of the matching `types` line when
@@ -68,6 +71,13 @@ return [
         'shipping' => 'Shipping',
         'shipping_with_method' => 'Shipping (:method)',
         'total' => 'Total paid',
+    ],
+
+    // Last line of the admin vendor-shipped email: whether the vendor
+    // attached an invoice (it's optional -- they may invoice offline).
+    'vendor_invoice' => [
+        'uploaded' => 'The vendor attached their invoice -- you can open it from the request page.',
+        'none' => 'No invoice was attached.',
     ],
 
     // Phase 3 Slice 2: email copy for each Notification class's toMail().
@@ -108,6 +118,19 @@ return [
             'closing' => 'This is an automated notification and replies are not monitored. If you have any questions, please contact us via the portal.',
         ],
 
+        'vendor_shipped' => [
+            'title' => 'Part shipped to you — :request_code',
+            'subject' => 'Part shipped to you — :request_code (:carrier · :tracking)',
+            'line' => ':vendor_company_name shipped :part_name (:request_code) to us.',
+            'tracking' => 'Carrier: :carrier · Tracking number: :tracking',
+            'action' => 'View request',
+        ],
+        'vendor_handed_over' => [
+            'title' => 'Part handed over — :request_code',
+            'subject' => 'Part handed over in person — :request_code',
+            'line' => ':vendor_company_name handed over :part_name (:request_code) in person.',
+            'action' => 'View request',
+        ],
         'vendor_response_submitted' => [
             'title' => 'New vendor response — :request_code',
             'subject' => ':vendor_company_name responded to :request_code',
