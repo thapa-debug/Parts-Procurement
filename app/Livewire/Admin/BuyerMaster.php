@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -27,8 +28,11 @@ class BuyerMaster extends Component
 
     /**
      * Quick filter so the admin can spot who's waiting at a glance,
-     * instead of hunting through every row's Approval badge.
+     * instead of hunting through every row's Approval badge. In the URL
+     * (?pending=1), so the dashboard's approvals queue can link straight
+     * to it.
      */
+    #[Url(as: 'pending', except: false)]
     public bool $pendingOnly = false;
 
     public bool $showCreateForm = false;
@@ -199,7 +203,7 @@ class BuyerMaster extends Component
     {
         return BuyerProfile::query()
             ->with('user')
-            ->when($this->pendingOnly, fn ($query) => $query->whereNull('approved_at'))
+            ->when($this->pendingOnly, fn ($query) => $query->pendingApproval())
             ->when($this->search, function ($query) {
                 $query->where(function ($query) {
                     $query->where('company_name', 'like', "%{$this->search}%")

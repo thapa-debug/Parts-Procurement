@@ -2,12 +2,18 @@
 
 namespace App\Services;
 
+use App\Enums\ActivityFeedType;
 use App\Enums\DashboardPeriod;
 use App\Enums\PaymentStatus;
 use App\Enums\RequestStatus;
+use App\Models\BuyerProfile;
 use App\Models\PartRequest;
+use App\Models\PresentedQuote;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
+use Spatie\Activitylog\Models\Activity;
 
 /**
  * The admin dashboard's KPI figures (CLAUDE.md §14 Phase 5), computed with
@@ -47,6 +53,117 @@ class DashboardMetricsService
         RequestStatus::AtWarehouse,
         RequestStatus::Shipped,
     ];
+
+    /**
+     * The dashboard's "Needs attention" queues -- each a live count plus
+     * its $limit most recent items. Soft-deleted rows never appear (the
+     * default scopes), and each queue is pinned to one open status, so a
+     * closed request can't either.
+     *
+     * The two queues that are admin actions reuse the request board's own
+     * rule (PartRequest::scopeNeedsAdminAction()), narrowed to one status,
+     * so "needs action" is defined in one place:
+     * - quotes_to_present: an inquiry with at least one real quote in;
+     * - paid_to_confirm: paid, waiting to be confirmed to a vendor.
+     * awaiting_buyer (quoted -- presented, unpaid) is waiting on the buyer,
+     * and buyer_approvals are self-registered buyers not yet approved
+     * (BuyerProfile::scopePendingApproval(); a deleted user's profile is
+     * left out).
+     *
+     * Requests are ordered by updated_at: a status change saves the
+     * request, so it's roughly "most recently arrived in this queue".
+     *
+     * @return array{buyer_approvals: DashboardQueue<BuyerProfile>, quotes_to_present: DashboardQueue<PartRequest>, paid_to_confirm: DashboardQueue<PartRequest>, awaiting_buyer: DashboardQueue<PartRequest>}
+     */
+    public function needsAttention(int $limit = 3): array
+    {
+        $requests = fn (RequestStatus $status, bool $needsAction) => PartRequest::query()
+            ->when($needsAction, fn (EloquentBuilder $query) => $query->needsAdminAction())
+            ->where('status', $status);
+
+        $approvals = BuyerProfile::query()->pendingApproval()->whereHas('user');
+        $toPresent = $requests(RequestStatus::VendorInquiry, true);
+        $toConfirm = $requests(RequestStatus::Paid, true);
+        $awaitingBuyer = $requests(RequestStatus::Quoted, false);
+
+        return [
+            'buyer_approvals' => new DashboardQueue(
+                count: $approvals->count(),
+                items: $approvals->clone()->with(['user:id,name,email', 'country:id,name'])->latest()->limit($limit)->get(),
+            ),
+            'quotes_to_present' => new DashboardQueue(
+                count: $toPresent->count(),
+                items: $toPresent->clone()->with('buyer:id,company_name')->withCount(PartRequest::responseCounts())->latest('updated_at')->limit($limit)->get(),
+            ),
+            'paid_to_confirm' => new DashboardQueue(
+                count: $toConfirm->count(),
+                items: $toConfirm->clone()->with('buyer:id,company_name')->latest('updated_at')->limit($limit)->get(),
+            ),
+            'awaiting_buyer' => new DashboardQueue(
+                count: $awaitingBuyer->count(),
+                items: $awaitingBuyer->clone()->with('buyer:id,company_name')->latest('updated_at')->limit($limit)->get(),
+            ),
+        ];
+    }
+
+    /**
+     * The $limit most recent activity-log entries the feed knows how to
+     * show (ActivityFeedType::LOGGED_EVENTS), newest first. An entry whose
+     * request was soft-deleted -- or whose buyer's user was -- is left
+     * out, same as the queues above.
+     *
+     * @return Collection<int, ActivityFeedItem>
+     */
+    public function recentActivity(int $limit = 8): Collection
+    {
+        return Activity::query()
+            ->where(function (EloquentBuilder $query) {
+                foreach (ActivityFeedType::LOGGED_EVENTS as $subjectType => $events) {
+                    $query->orWhere(fn (EloquentBuilder $query) => $query
+                        ->where('subject_type', $subjectType)
+                        ->whereIn('event', $events));
+                }
+            })
+            ->whereHasMorph('subject', array_keys(ActivityFeedType::LOGGED_EVENTS), function (EloquentBuilder $query, string $type) {
+                match ($type) {
+                    PresentedQuote::class => $query->whereHas('partRequest'),
+                    BuyerProfile::class => $query->whereHas('user'),
+                    default => null,
+                };
+            })
+            ->with('subject')
+            ->latest()
+            ->latest('id')
+            ->limit($limit)
+            ->get()
+            ->loadMorph('subject', [
+                PartRequest::class => ['buyer:id,company_name'],
+                PresentedQuote::class => ['partRequest.buyer:id,company_name'],
+                BuyerProfile::class => ['user:id,name'],
+            ])
+            ->map(function (Activity $activity): ?ActivityFeedItem {
+                $type = ActivityFeedType::fromActivity($activity);
+                $subject = $activity->subject;
+
+                if ($type === null || $activity->created_at === null) {
+                    return null;
+                }
+
+                return new ActivityFeedItem(
+                    type: $type,
+                    at: $activity->created_at,
+                    amount: $type->amount($activity),
+                    request: match (true) {
+                        $subject instanceof PartRequest => $subject,
+                        $subject instanceof PresentedQuote => $subject->partRequest,
+                        default => null,
+                    },
+                    buyer: $subject instanceof BuyerProfile ? $subject : null,
+                );
+            })
+            ->filter()
+            ->values();
+    }
 
     /**
      * Open requests by status right now, and what closed in the 30 days up

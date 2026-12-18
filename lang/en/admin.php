@@ -370,7 +370,60 @@ return [
         'vs_previous' => 'vs previous',
         'no_comparison' => 'No prior figure',
 
+        // Needs attention: live queues, not tied to the period above.
+        'queues' => [
+            'heading' => 'Needs attention',
+            'subline' => 'Live queues — the most recent items in each.',
+            'view_all' => 'View all',
+            'empty' => 'Nothing waiting.',
+            'buyer_approvals' => [
+                'title' => 'Buyer approvals',
+                'action' => 'Review',
+                'registered' => 'registered :ago',
+            ],
+            'quotes_to_present' => [
+                'title' => 'Quotes to present',
+                'action' => 'Present',
+                'quotes' => '{1} 1 quote in|[2,*] :count quotes in',
+            ],
+            'paid_to_confirm' => [
+                'title' => 'Paid orders to confirm',
+                'action' => 'Confirm order',
+            ],
+            'awaiting_buyer' => [
+                'title' => 'Awaiting buyer response',
+                'action' => 'View',
+                'presented' => 'presented :ago',
+            ],
+        ],
+
         // Pipeline panel: a live snapshot, not tied to the period above.
+        // Recent activity: the newest activity-log entries
+        // (DashboardMetricsService::recentActivity(), ActivityFeedType).
+        'activity' => [
+            'heading' => 'Recent activity',
+            'subline' => 'The latest events across requests, payments and buyers.',
+            'empty' => 'No activity yet.',
+            'free' => 'Free',
+            'types' => [
+                'request_submitted' => 'New request',
+                'quote_presented' => 'Quote presented',
+                'free_quote_presented' => 'Free quote presented',
+                'url_priced' => 'Priced from reference URL',
+                'payment_confirmed' => 'Payment received',
+                'free_order_confirmed' => 'Free order confirmed',
+                'payment_failed' => 'Payment failed',
+                'order_confirmed' => 'Order confirmed to vendor',
+                'purchased_from_url' => 'Purchased from reference URL',
+                'vendor_shipped' => 'Vendor shipped the part',
+                'vendor_handed_over' => 'Vendor handed the part over',
+                'received_at_warehouse' => 'Received at warehouse',
+                'shipped_to_buyer' => 'Shipped to buyer',
+                'delivered' => 'Delivered',
+                'buyer_registered' => 'Buyer registered',
+                'buyer_approved' => 'Buyer approved',
+            ],
+        ],
         'pipeline' => [
             'heading' => 'Pipeline',
             'subline' => '{0} No open requests right now|{1} 1 open request by status, right now|[2,*] :count open requests by status, right now',

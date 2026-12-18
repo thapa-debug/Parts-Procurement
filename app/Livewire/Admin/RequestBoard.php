@@ -6,6 +6,7 @@ use App\Enums\RequestStatus;
 use App\Models\PartRequest;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -16,8 +17,13 @@ class RequestBoard extends Component
     public string $search = '';
 
     /**
+     * In the URL (?tab=quoted), so a reload keeps it and the dashboard's
+     * queues can link straight to a tab. An unknown value shows every
+     * request, like 'all'.
+     *
      * @var 'new'|'inquiring'|'quoted'|'order_confirmed'|'shipped'|'completed'|'all'
      */
+    #[Url(except: 'all')]
     public string $tab = 'all';
 
     /**

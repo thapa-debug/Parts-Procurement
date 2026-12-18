@@ -28,6 +28,9 @@ class Dashboard extends Component
      */
     public const NEEDS_ACTION = [RequestStatus::New, RequestStatus::Paid, RequestStatus::AtWarehouse];
 
+    /** How many entries the Recent activity card shows. */
+    public const ACTIVITY_LIMIT = 8;
+
     /**
      * A DashboardPeriod value; anything unknown falls back to the default.
      * Kept in the URL (?period=7d), so a reload or shared link keeps it.
@@ -73,6 +76,24 @@ class Dashboard extends Component
         ];
     }
 
+    /**
+     * The "Needs attention" cards, in display order: where each one's
+     * "View all" goes, the screen each item links to, and whether it's an
+     * admin action (warm badge) or waiting on the buyer (violet). Navigation
+     * only -- no new actions here.
+     *
+     * @return array<string, array{warm: bool, view_all: string, item_route: string}>
+     */
+    public static function queueLinks(): array
+    {
+        return [
+            'buyer_approvals' => ['warm' => true, 'view_all' => route('admin.buyers.index', ['pending' => 1]), 'item_route' => 'admin.buyers.show'],
+            'quotes_to_present' => ['warm' => true, 'view_all' => route('admin.requests.index', ['tab' => 'inquiring']), 'item_route' => 'admin.requests.show'],
+            'paid_to_confirm' => ['warm' => true, 'view_all' => route('admin.requests.index', ['tab' => 'order_confirmed']), 'item_route' => 'admin.requests.show'],
+            'awaiting_buyer' => ['warm' => false, 'view_all' => route('admin.requests.index', ['tab' => 'quoted']), 'item_route' => 'admin.requests.show'],
+        ];
+    }
+
     public function render(): View
     {
         $period = DashboardPeriod::tryFrom($this->period) ?? DashboardPeriod::DEFAULT;
@@ -88,7 +109,10 @@ class Dashboard extends Component
             'previousRange' => $period->previousRange($now),
             'cards' => $this->cards($current, $previous),
             'kpis' => $current,
-            // A live snapshot, independent of the KPI period.
+            // Live snapshots, independent of the KPI period.
+            'queues' => $metrics->needsAttention(),
+            'activity' => $metrics->recentActivity(self::ACTIVITY_LIMIT),
+            'queueLinks' => static::queueLinks(),
             'pipeline' => $metrics->pipeline($now),
             'needsAction' => array_map(fn (RequestStatus $status) => $status->value, self::NEEDS_ACTION),
         ])->title(__('admin.dashboard.title'))

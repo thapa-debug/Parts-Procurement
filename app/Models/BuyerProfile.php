@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\BuyerProfileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -91,6 +92,19 @@ class BuyerProfile extends Model
     public function isApproved(): bool
     {
         return $this->approved_at !== null;
+    }
+
+    /**
+     * Buyers still waiting for an admin to approve them -- isApproved()'s
+     * rule as a query (the buyer list's "Pending only" filter and the
+     * dashboard's approvals queue).
+     *
+     * @param  Builder<BuyerProfile>  $query
+     * @return Builder<BuyerProfile>
+     */
+    public function scopePendingApproval(Builder $query): Builder
+    {
+        return $query->whereNull('approved_at');
     }
 
     public function getActivitylogOptions(): LogOptions
