@@ -52,5 +52,7 @@ return [
         'next' => 'Next photo',
         'close' => 'Close',
         'counter' => ':current / :total',
+        'count' => '{1} 1 photo|[2,*] :count photos',
+        'view_all' => '{1} View the photo|[2,*] View all :count photos',
     ],
 ];

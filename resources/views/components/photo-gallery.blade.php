@@ -8,14 +8,19 @@
     URL arrays in RequestDetail::presentedQuoteOptions() for isolation
     reasons. All navigation/zoom state is local Alpine state -- no
     server round-trip per image change.
+
+    `compact` (the admin quote-comparison columns): instead of the tall
+    carousel + thumbnail strip, one small fixed-height thumbnail with a
+    photo-count badge; clicking it opens the same lightbox with every photo.
 --}}
-@props(['photos' => []])
+@props(['photos' => [], 'compact' => false])
 
 @php
     $photoUrls = array_values($photos instanceof \Illuminate\Support\Collection ? $photos->all() : $photos);
 @endphp
 
 <div
+    data-photo-gallery="{{ $compact ? 'compact' : 'full' }}"
     x-data="{
         photos: @js($photoUrls),
         active: 0,
@@ -46,6 +51,32 @@
         },
     }"
 >
+    @if ($compact)
+        @if (count($photoUrls) === 0)
+            <div class="flex h-20 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-line bg-surface-muted text-xs text-ink-muted">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3 16.5h18M4.5 19.5h15a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5h-15A1.5 1.5 0 003 6v12a1.5 1.5 0 001.5 1.5z" />
+                </svg>
+                {{ __('app.photo_gallery.no_photos') }}
+            </div>
+        @else
+            <button
+                type="button"
+                x-on:click="open(0)"
+                data-photo-thumbnail
+                aria-label="{{ trans_choice('app.photo_gallery.view_all', count($photoUrls), ['count' => count($photoUrls)]) }}"
+                class="group relative block h-20 w-full cursor-zoom-in overflow-hidden rounded-md border border-line bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+                <img src="{{ $photoUrls[0] }}" alt="{{ __('app.photo_gallery.alt') }} 1" loading="lazy" class="h-full w-full object-cover transition-opacity group-hover:opacity-90">
+                <span class="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-ink/75 px-2 py-0.5 text-[11px] font-medium text-white tabular-nums">
+                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3 16.5h18M4.5 19.5h15a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5h-15A1.5 1.5 0 003 6v12a1.5 1.5 0 001.5 1.5z" />
+                    </svg>
+                    {{ trans_choice('app.photo_gallery.count', count($photoUrls), ['count' => count($photoUrls)]) }}
+                </span>
+            </button>
+        @endif
+    @else
     <template x-if="count === 0">
         <div class="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line bg-surface-muted text-sm text-ink-muted">
             <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -110,6 +141,8 @@
             </template>
         </div>
     </template>
+
+    @endif
 
     <template x-teleport="body">
         <div

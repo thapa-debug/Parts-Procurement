@@ -889,7 +889,7 @@
                         <table class="w-full min-w-max border-separate border-spacing-0 text-sm">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="sticky left-0 z-10 w-40 min-w-40 border-b border-line-soft bg-surface px-4 py-3 text-left align-top text-xs font-semibold text-ink-muted">
+                                    <th scope="col" class="sticky left-0 z-10 w-36 min-w-36 border-b border-line-soft bg-surface px-4 py-3 text-left align-top text-xs font-semibold text-ink-muted">
                                         {{ __('admin.request_detail.quote_row') }}
 
                                         {{-- Select all presentable quotes; checked when
@@ -913,7 +913,7 @@
                                         <th
                                             scope="col"
                                             wire:key="quote-head-{{ $response->id }}"
-                                            class="w-72 min-w-72 border-b border-t-2 border-b-line px-4 py-3 text-left align-top font-normal {{ $column['accent'] }} {{ $column['tint'] }}"
+                                            class="w-[13.5rem] min-w-[13.5rem] border-r border-r-line-soft border-b border-t-2 border-b-line px-4 py-3 text-left align-top font-normal {{ $column['accent'] }} {{ $column['tint'] }}"
                                             @unless ($column['isPresented']) :class="checked({{ $response->id }}) && 'bg-[#e9effa]/70 border-t-brand!'" @endunless
                                         >
                                             <div class="flex items-start gap-2">
@@ -950,8 +950,8 @@
                                         <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.photos_row') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line-soft px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
-                                            <x-photo-gallery :photos="$column['response']->photos->map(fn ($photo) => $photo->url())->all()" />
+                                        <td class="border-r border-r-line-soft border-b border-line-soft px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                            <x-photo-gallery compact :photos="$column['response']->photos->map(fn ($photo) => $photo->url())->all()" />
                                         </td>
                                     @endforeach
                                 </tr>
@@ -964,7 +964,7 @@
                                     </th>
                                     @foreach ($columns as $column)
                                         @php $rankLabel = __('enums.quality_rank.'.$column['response']->quality_rank->value); @endphp
-                                        <td class="border-b border-line-soft px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                        <td class="border-r border-r-line-soft border-b border-line-soft px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             <span class="flex items-center gap-2">
                                                 <x-ui.rank-chip :rank="$column['response']->quality_rank" />
                                                 <span class="text-ink">{{ \Illuminate\Support\Str::after($rankLabel, ' -- ') }}</span>
@@ -980,7 +980,7 @@
                                         <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.admin_only_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line-soft px-4 py-3 align-top tabular-nums font-semibold text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                        <td class="border-r border-r-line-soft border-b border-line-soft px-4 py-3 align-top tabular-nums font-semibold text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             ¥{{ number_format($column['response']->cost_price) }}
                                         </td>
                                     @endforeach
@@ -993,7 +993,7 @@
                                         <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.markup_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line-soft px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                        <td class="border-r border-r-line-soft border-b border-line-soft px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             @if ($column['isFree'])
                                                 <span class="text-ink-muted">{{ __('admin.request_detail.markup_free') }}</span>
                                             @elseif ($column['rate'] !== null && $column['margin'] !== null)
@@ -1018,7 +1018,7 @@
                                         <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.part_only_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line-soft px-4 py-3 align-top tabular-nums font-semibold text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                        <td class="border-r border-r-line-soft border-b border-line-soft px-4 py-3 align-top tabular-nums font-semibold text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             {{ $column['buyerPrice'] !== null ? '¥'.number_format($column['buyerPrice']) : __('admin.request_detail.not_provided') }}
                                         </td>
                                     @endforeach
@@ -1032,7 +1032,7 @@
                                     </th>
                                     @foreach ($columns as $column)
                                         @php $response = $column['response']; @endphp
-                                        <td class="border-b border-line-soft px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $response->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                        <td class="border-r border-r-line-soft border-b border-line-soft px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $response->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             <span class="tabular-nums text-ink">{{ $column['shipping'] !== null ? '¥'.number_format($column['shipping']) : __('admin.request_detail.not_provided') }}</span>
                                             @if ($column['presentedQuote']?->shipping_fee_overridden)
                                                 <span class="ml-1 text-xs text-ink-muted">({{ __('admin.request_detail.shipping_overridden_note') }})</span>
@@ -1084,7 +1084,7 @@
                                         <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.buyer_total_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line-soft px-4 py-3.5 align-top tabular-nums text-[17px] font-[650] text-ink {{ $column['tint'] ?: 'bg-[#fafbfc]' }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                        <td class="border-r border-r-line-soft border-b border-line-soft px-4 py-3.5 align-top tabular-nums text-[17px] font-[650] text-ink {{ $column['tint'] ?: 'bg-[#fafbfc]' }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             {{ $column['total'] !== null ? '¥'.number_format($column['total']) : __('admin.request_detail.not_provided') }}
                                         </td>
                                     @endforeach
@@ -1096,7 +1096,7 @@
                                         <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.lead_time_column') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line-soft px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                        <td class="border-r border-r-line-soft border-b border-line-soft px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             {{ __('enums.lead_time.'.$column['response']->lead_time->value) }}
                                         </td>
                                     @endforeach
@@ -1108,7 +1108,7 @@
                                         <span class="block text-xs font-semibold text-ink">{{ __('admin.request_detail.weight_column') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="border-b border-line-soft px-4 py-3 align-top tabular-nums text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                        <td class="border-r border-r-line-soft border-b border-line-soft px-4 py-3 align-top tabular-nums text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             {{ $column['response']->weight_kg !== null ? $formatNumber($column['response']->weight_kg).' kg' : __('admin.request_detail.not_provided') }}
                                         </td>
                                     @endforeach
@@ -1122,7 +1122,7 @@
                                     </th>
                                     @foreach ($columns as $column)
                                         @php $r = $column['response']; @endphp
-                                        <td class="border-b border-line-soft px-4 py-3 align-top tabular-nums text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $r->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                        <td class="border-r border-r-line-soft border-b border-line-soft px-4 py-3 align-top tabular-nums text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $r->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             @if ($r->length_cm !== null && $r->width_cm !== null && $r->height_cm !== null)
                                                 {{ $formatNumber($r->length_cm) }} &times; {{ $formatNumber($r->width_cm) }} &times; {{ $formatNumber($r->height_cm) }} cm
                                             @else
@@ -1139,7 +1139,7 @@
                                         <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.condition_notes_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="whitespace-normal border-b border-line-soft px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                        <td class="border-r border-r-line-soft whitespace-normal border-b border-line-soft px-4 py-3 align-top text-ink {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             {{ $column['response']->comment ?: __('admin.request_detail.not_provided') }}
                                         </td>
                                     @endforeach
@@ -1152,7 +1152,7 @@
                                         <span class="block text-[11px] text-ink-faint">{{ __('admin.request_detail.quote_status_hint') }}</span>
                                     </th>
                                     @foreach ($columns as $column)
-                                        <td class="px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
+                                        <td class="border-r border-r-line-soft px-4 py-3 align-top {{ $column['tint'] }}" @unless ($column['isPresented']) :class="checked({{ $column['response']->id }}) && 'bg-[#e9effa]/70'" @endunless>
                                             <div class="flex flex-wrap items-center gap-1.5">
                                                 @if ($column['isPresented'])
                                                     <x-ui.quote-badge state="presented" />
