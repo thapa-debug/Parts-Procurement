@@ -702,7 +702,7 @@ it('shows the request status with the neutral buyer label, never admin or vendor
         ->assertDontSee(__('statuses.vendor.ordered_to_vendor'));
 });
 
-it('numbers each option card, shows its grade and ready-to-ship/weight, and summarises the pick in the checkout bar', function () {
+it('numbers each option card, shows its grade and weight, and summarises the pick in the checkout bar', function () {
     $owner = User::factory()->buyer()->create();
     $ownerProfile = BuyerProfile::factory()->for($owner)->create();
     $request = PartRequest::factory()->for($ownerProfile, 'buyer')->create(['status' => RequestStatus::VendorInquiry]);
@@ -730,12 +730,50 @@ it('numbers each option card, shows its grade and ready-to-ship/weight, and summ
         ->assertSee(__('buyer.request_detail.quote_option_tag', ['number' => 1]))
         ->assertSee(__('buyer.request_detail.quote_option_tag', ['number' => 2]))
         ->assertSee(__('buyer.request_detail.quote_grade', ['rank' => 'B', 'name' => __('ui.rank.b')]))
-        ->assertSee(__('enums.lead_time.within_1_week'))
+        ->assertDontSee(__('enums.lead_time.within_1_week'))
         ->assertSee('12.5 kg')
         ->assertSee(__('buyer.request_detail.selection_label'))
         ->assertSee(__('buyer.request_detail.selection_option', ['number' => 2, 'rank' => 'B']))
         ->assertSee(__('buyer.request_detail.checkout_button'))
         ->assertDontSee('45,000');
+});
+
+it('never shows the buyer a vendor\'s lead time -- not on the card, not in what the view is given', function () {
+    // Lead time is the vendor-to-warehouse leg (Leg 1): internal to Heiwa,
+    // and easily mistaken for the buyer's own shipping, which is chosen and
+    // paid separately at checkout.
+    $owner = User::factory()->buyer()->create();
+    $ownerProfile = BuyerProfile::factory()->for($owner)->create();
+    $request = PartRequest::factory()->for($ownerProfile, 'buyer')->create(['status' => RequestStatus::VendorInquiry]);
+
+    foreach ([LeadTime::Within2Days, LeadTime::Within1Week] as $leadTime) {
+        $response = VendorResponse::factory()->create([
+            'part_request_id' => $request->id,
+            'vendor_id' => VendorProfile::factory()->create()->id,
+            'lead_time' => $leadTime,
+            'weight_kg' => 6,
+        ]);
+        app(PresentQuoteAction::class)->execute($request->fresh(), $response);
+    }
+
+    $component = Livewire::actingAs($owner)->test(RequestDetail::class, ['partRequest' => $request->fresh()]);
+
+    $options = $component->viewData('options');
+    expect($options)->toHaveCount(2);
+    foreach ($options as $option) {
+        expect($option)->not->toHaveKey('lead_time')
+            ->and($option)->toHaveKeys(['buyer_price', 'quality_rank', 'weight_kg', 'photos']);
+    }
+
+    $html = $component->html();
+    $snapshotJson = json_encode($component->snapshot);
+    foreach (LeadTime::cases() as $leadTime) {
+        expect(str_contains($html, e(__('enums.lead_time.'.$leadTime->value))))->toBeFalse("rendered lead time {$leadTime->value}")
+            ->and(str_contains($snapshotJson, $leadTime->value))->toBeFalse("lead time {$leadTime->value} in the snapshot");
+    }
+    expect(str_contains($html, 'Ready to ship'))->toBeFalse()
+        ->and(str_contains($snapshotJson, 'lead_time'))->toBeFalse()
+        ->and($html)->toContain('6 kg');
 });
 
 it('shows no checkout bar before the buyer has picked an option', function () {

@@ -5,7 +5,6 @@ namespace App\Livewire\Buyer;
 use App\Actions\ConfirmDeliveryAction;
 use App\Actions\ReconcileStripePaymentAction;
 use App\Actions\SelectQuoteAction;
-use App\Enums\LeadTime;
 use App\Enums\PaymentReconciliation;
 use App\Enums\QualityRank;
 use App\Enums\RequestStatus;
@@ -246,12 +245,15 @@ class RequestDetail extends Component
      * the quality rank, its own snapshotted buyer_price -- never
      * recomputed from the vendor's cost -- and whether it's the buyer's
      * current pick (a plain boolean, never the raw selected_response_id
-     * this is compared against). Lead time and weight are about the part
-     * itself, never who supplies it or at what cost, so the buyer may see
-     * them too. The vendor's free-text comment is deliberately NOT here:
-     * it is the vendor's own words and may name the vendor.
+     * this is compared against). Weight is about the part itself, never
+     * who supplies it or at what cost, so the buyer may see it too (it
+     * bears on their own shipping). Deliberately NOT here: the vendor's
+     * lead time -- how long the vendor needs to get the part to our
+     * warehouse, an internal leg the buyer doesn't pay for or act on, and
+     * easily confused with the buyer's own shipping -- and the vendor's
+     * free-text comment, which is the vendor's own words and may name them.
      *
-     * @return array<int, array{presented_quote_id: int, buyer_price: int, quality_rank: QualityRank, lead_time: LeadTime|null, weight_kg: string|null, photos: array<int, string>, is_selected: bool, is_free: bool}>
+     * @return array<int, array{presented_quote_id: int, buyer_price: int, quality_rank: QualityRank, weight_kg: string|null, photos: array<int, string>, is_selected: bool, is_free: bool}>
      */
     protected function presentedQuoteOptions(?int $selectedResponseId): array
     {
@@ -264,7 +266,7 @@ class RequestDetail extends Component
         }
 
         $vendorResponses = VendorResponse::query()
-            ->select(['id', 'quality_rank', 'lead_time', 'weight_kg'])
+            ->select(['id', 'quality_rank', 'weight_kg'])
             ->with('photos')
             ->whereIn('id', $presentedQuotes->pluck('vendor_response_id'))
             ->get()
@@ -275,7 +277,6 @@ class RequestDetail extends Component
                 'presented_quote_id' => $presentedQuote->id,
                 'buyer_price' => $presentedQuote->buyer_price,
                 'quality_rank' => $vendorResponses[$presentedQuote->vendor_response_id]->quality_rank,
-                'lead_time' => $vendorResponses[$presentedQuote->vendor_response_id]->lead_time,
                 'weight_kg' => $vendorResponses[$presentedQuote->vendor_response_id]->weight_kg,
                 'photos' => $vendorResponses[$presentedQuote->vendor_response_id]->photos->map(fn ($photo) => $photo->url())->all(),
                 'is_selected' => $presentedQuote->vendor_response_id === $selectedResponseId,

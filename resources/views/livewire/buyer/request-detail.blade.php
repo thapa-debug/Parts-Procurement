@@ -245,22 +245,16 @@
                                 </span>
                             </div>
 
-                            @if ($option['lead_time'] || $option['weight_kg'] !== null)
+                            {{-- No vendor lead time here: that's the vendor-to-warehouse
+                            leg, internal to Heiwa (see presentedQuoteOptions()). --}}
+                            @if ($option['weight_kg'] !== null)
                                 <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
-                                    @if ($option['lead_time'])
-                                        <div class="flex gap-1.5">
-                                            <dt class="text-ink-muted">{{ __('buyer.request_detail.quote_ready_to_ship') }}</dt>
-                                            <dd class="font-medium text-ink">{{ __('enums.lead_time.'.$option['lead_time']->value) }}</dd>
-                                        </div>
-                                    @endif
-                                    @if ($option['weight_kg'] !== null)
-                                        <div class="flex gap-1.5">
-                                            <dt class="text-ink-muted">{{ __('buyer.request_detail.quote_weight') }}</dt>
-                                            {{-- Not font-mono: a monospace space is a full
-                                            character wide, so "6 kg" read as "6  kg". --}}
-                                            <dd class="font-medium text-ink">{{ __('buyer.request_detail.quote_weight_value', ['kg' => rtrim(rtrim($option['weight_kg'], '0'), '.')]) }}</dd>
-                                        </div>
-                                    @endif
+                                    <div class="flex gap-1.5">
+                                        <dt class="text-ink-muted">{{ __('buyer.request_detail.quote_weight') }}</dt>
+                                        {{-- Not font-mono: a monospace space is a full
+                                        character wide, so "6 kg" read as "6  kg". --}}
+                                        <dd class="font-medium text-ink">{{ __('buyer.request_detail.quote_weight_value', ['kg' => rtrim(rtrim($option['weight_kg'], '0'), '.')]) }}</dd>
+                                    </div>
                                 </dl>
                             @endif
 

@@ -102,7 +102,6 @@ return [
         'quote_price_excludes_shipping' => 'Price excludes shipping -- your shipping fee will be shown, along with the total, before you pay.',
         'quote_option_tag' => 'Option :number',
         'quote_grade' => 'Grade :rank · :name',
-        'quote_ready_to_ship' => 'Ready to ship',
         'quote_weight' => 'Weight',
         'quote_weight_value' => ':kg kg',
         'quote_selected_badge' => 'Selected',
