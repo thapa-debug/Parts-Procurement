@@ -200,6 +200,7 @@ return [
         'admin_sender_email_help' => 'The "from" address used when the system emails buyers and vendors.',
 
         'save_button' => 'Save settings',
+        'saving' => 'Saving...',
         'saved' => 'Saved.',
 
         'countries_section' => 'Countries',
@@ -321,6 +322,7 @@ return [
         'branding_logo_choose' => 'Upload logo',
         'branding_logo_replace' => 'Replace',
         'branding_logo_remove' => 'Remove',
+        'branding_logo_uploading' => 'Uploading...',
         'branding_logo_remove_confirm' => 'Remove the logo? Receipts will show the company name instead.',
         'branding_logo_type_error' => 'The logo must be a PNG, JPG or WebP image.',
         'branding_logo_removed' => 'Logo removed.',

@@ -837,6 +837,29 @@ it('deletes a company receiving address', function () {
     expect(CompanyAddress::count())->toBe(0);
 });
 
+it('keeps the selected section in the URL, so a reload or shared link reopens it', function () {
+    $admin = User::factory()->admin()->create();
+
+    Livewire::withQueryParams(['section' => 'branding'])
+        ->actingAs($admin)
+        ->test(Settings::class)
+        ->assertSet('activeSection', 'branding')
+        ->assertSee(__('admin.settings.branding_name_label'))
+        ->assertDontSee(__('admin.settings.margin_rate_label'));
+
+    $this->actingAs($admin)->get(route('admin.settings', ['section' => 'shipping_brackets']))
+        ->assertOk()
+        ->assertSee(__('admin.settings.add_bracket_button'));
+});
+
+it('falls back to General for an unknown section in the URL', function () {
+    Livewire::withQueryParams(['section' => 'not-a-section'])
+        ->actingAs(User::factory()->admin()->create())
+        ->test(Settings::class)
+        ->assertSet('activeSection', 'general')
+        ->assertSee(__('admin.settings.margin_rate_label'));
+});
+
 // --- Company / Branding (the issuer block on the buyer's receipt) -----------------
 
 function brandingSettings(): Testable

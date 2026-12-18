@@ -1,8 +1,10 @@
 @props(['variant' => 'primary', 'href' => null, 'type' => 'button', 'size' => 'md', 'busyTarget' => null, 'busyLabel' => null])
 
 {{--
-    Button (heiwa-design-system.md §3.3). variant: primary | secondary.
-    size: md (h-10) | lg (h-12, the money button). With href it renders a
+    Button (heiwa-design-system.md §3.3). variant: primary | secondary |
+    danger (the secondary look with danger-token text -- delete/deactivate).
+    size: sm (h-8, compact inline row actions) | md (h-10) | lg (h-12, the
+    money button). With href it renders a
     link styled as a button. Optional 16px leading icon via <x-slot:icon>.
 
     busy-target: the Livewire method this button runs. While that request
@@ -14,16 +16,18 @@
     $variantClasses = match ($variant) {
         'primary' => 'bg-brand text-white font-semibold hover:bg-brand-deep',
         'secondary' => 'bg-white border border-line-input text-ink font-[550] hover:bg-canvas',
+        'danger' => 'bg-white border border-line-input text-danger font-[550] hover:border-danger/40 hover:bg-[#fdeceb]',
         default => throw new InvalidArgumentException("Unknown x-ui.button variant [{$variant}]."),
     };
 
     $sizeClasses = match ($size) {
-        'md' => 'h-10 px-4',
-        'lg' => 'h-12 px-5',
+        'sm' => 'h-8 px-3 text-[13px]',
+        'md' => 'h-10 px-4 text-sm',
+        'lg' => 'h-12 px-5 text-sm',
         default => throw new InvalidArgumentException("Unknown x-ui.button size [{$size}]."),
     };
 
-    $classes = "inline-flex items-center justify-center gap-2 rounded-field text-sm transition {$sizeClasses} "
+    $classes = "inline-flex items-center justify-center gap-2 rounded-field transition {$sizeClasses} "
         .'focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 '
         .'disabled:cursor-not-allowed disabled:opacity-50 '.$variantClasses;
 

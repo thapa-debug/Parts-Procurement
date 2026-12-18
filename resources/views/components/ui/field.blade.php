@@ -1,4 +1,4 @@
-@props(['label', 'name', 'type' => 'text', 'id' => null, 'required' => false, 'help' => null])
+@props(['label', 'name', 'type' => 'text', 'id' => null, 'required' => false, 'help' => null, 'size' => 'md', 'labelHidden' => false])
 
 {{--
     Form field (heiwa-design-system.md §3.4): 13px semibold label over a
@@ -6,6 +6,9 @@
     type="password" adds a Show/Hide text toggle inside the bordered box.
     Extra attributes (wire:model, autocomplete, placeholder, ...) go on the
     <input>. help: optional muted hint under the input. Errors come from the validation bag under the field's name.
+    size: md (the 46px form field) | sm (36px, for inline edit rows in a
+    table). label-hidden: keeps the label for screen readers only, where
+    the column header already names the field visually.
 --}}
 @php
     $id ??= $name;
@@ -13,10 +16,15 @@
     $errors ??= new \Illuminate\Support\ViewErrorBag;
     $hasError = $errors->has($name);
     $focusRing = 'focus:border-2 focus:border-brand focus:shadow-[0_0_0_3px_rgba(41,84,166,0.14)]';
+    $sizeClasses = match ($size) {
+        'sm' => 'h-9 px-3 text-sm',
+        'md' => 'h-[46px] px-3.5 text-base',
+        default => throw new InvalidArgumentException("Unknown x-ui.field size [{$size}]."),
+    };
 @endphp
 
 <div class="flex flex-col gap-1.5">
-    <label for="{{ $id }}" class="text-[13px] font-semibold text-ink">
+    <label for="{{ $id }}" @class(['text-[13px] font-semibold text-ink', 'sr-only' => $labelHidden])>
         {{ $label }}@if ($required) <x-required-mark />@endif
     </label>
 
@@ -58,7 +66,8 @@
             @if ($required) required @endif
             @if ($hasError) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif
             {{ $attributes->class([
-                'h-[46px] px-3.5 rounded-field border bg-surface text-base font-normal text-ink outline-none',
+                $sizeClasses,
+                'rounded-field border bg-surface font-normal text-ink outline-none',
                 $focusRing,
                 'border-line-input' => ! $hasError,
                 'border-danger' => $hasError,

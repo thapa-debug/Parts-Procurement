@@ -11,6 +11,7 @@ use App\Services\CompanyBranding;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -31,7 +32,11 @@ class Settings extends Component
      * this). Every section's underlying fields/methods stay exactly as
      * they were before this nav existed; only one section's markup is
      * ever rendered at a time.
+     *
+     * Kept in the URL (?section=branding), so a reload or a shared link
+     * opens the same section; an unknown value falls back to General.
      */
+    #[Url(as: 'section', except: 'general')]
     public string $activeSection = 'general';
 
     /**
@@ -161,6 +166,8 @@ class Settings extends Component
     public function mount(): void
     {
         $this->authorize('viewAny', Setting::class);
+
+        $this->showSection($this->activeSection);
 
         $this->margin_rate = (int) Setting::get('margin_rate', 20);
         $this->margin_min_fee = (int) Setting::get('margin_min_fee', 2000);
