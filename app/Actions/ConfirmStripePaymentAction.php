@@ -110,6 +110,19 @@ class ConfirmStripePaymentAction
                 ]);
             }
 
+            // The audit trail (CLAUDE.md §11) and the admin dashboard's
+            // activity feed. Amount + gateway only -- never the payload.
+            activity()
+                ->performedOn($partRequest ?? $locked)
+                ->event('payment_confirmed')
+                ->withProperties([
+                    'payment_id' => $locked->id,
+                    'amount' => $locked->amount,
+                    'gateway' => $locked->gateway,
+                    'source' => $source,
+                ])
+                ->log('Payment confirmed');
+
             Log::channel('payments')->info('Stripe webhook: payment confirmed', [
                 'payment_id' => $locked->id,
                 'part_request_id' => $locked->part_request_id,

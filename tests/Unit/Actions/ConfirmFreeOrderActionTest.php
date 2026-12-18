@@ -18,6 +18,7 @@ use App\Notifications\PaymentConfirmedAdminNotification;
 use App\Notifications\PaymentConfirmedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
@@ -163,4 +164,13 @@ it('lets only the owning buyer confirm their own free request', function () {
         ->and($buyerB->can('confirmFreeOrder', $request))->toBeFalse()
         ->and($admin->can('confirmFreeOrder', $request))->toBeFalse()
         ->and($vendor->can('confirmFreeOrder', $request))->toBeFalse();
+});
+
+it('records the free order in the activity log', function () {
+    [$request, $address] = freeOrderReadyRequest();
+
+    app(ConfirmFreeOrderAction::class)->execute($request, $address);
+
+    expect(Activity::query()->where('event', 'free_order_confirmed')->sole()->subject_id)->toBe($request->id)
+        ->and(Activity::query()->where('event', 'payment_confirmed')->exists())->toBeFalse();
 });

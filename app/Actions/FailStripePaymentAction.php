@@ -47,6 +47,16 @@ class FailStripePaymentAction
 
         $payment->update(['status' => PaymentStatus::Failed]);
 
+        activity()
+            ->performedOn($payment->partRequest ?? $payment)
+            ->event('payment_failed')
+            ->withProperties([
+                'payment_id' => $payment->id,
+                'amount' => $payment->amount,
+                'gateway' => $payment->gateway,
+            ])
+            ->log('Payment failed');
+
         Log::channel('payments')->warning('Stripe webhook: payment failed', [
             'payment_id' => $payment->id,
             'part_request_id' => $payment->part_request_id,

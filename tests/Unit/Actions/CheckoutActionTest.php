@@ -25,6 +25,7 @@ use App\Payments\PaymentResult;
 use App\Services\DhlRateCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
@@ -425,4 +426,26 @@ it('Regular charges the admin\'s overridden fee from the presented quote, not th
     $result = app(CheckoutAction::class)->execute($request->fresh(), $address, ShippingMethod::Standard);
 
     expect($result->shipping_fee)->toBe(5_500);
+});
+
+it('records a stub-confirmed payment in the activity log, with its amount', function () {
+    [$request, $address] = checkoutReadyRequest();
+
+    app(CheckoutAction::class)->execute($request, $address);
+
+    $payment = Payment::where('part_request_id', $request->id)->sole();
+    $entry = Activity::query()->where('event', 'payment_confirmed')->sole();
+
+    expect($entry->subject_id)->toBe($request->id)
+        ->and($entry->getProperty('amount'))->toBe($payment->amount)
+        ->and($entry->getProperty('payment_id'))->toBe($payment->id);
+});
+
+it('logs no payment_confirmed entry while a payment only awaits confirmation', function () {
+    app()->instance(PaymentGateway::class, fakeDeferredConfirmationGateway());
+    [$request, $address] = checkoutReadyRequest();
+
+    app(CheckoutAction::class)->execute($request, $address);
+
+    expect(Activity::query()->where('event', 'payment_confirmed')->exists())->toBeFalse();
 });

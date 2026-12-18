@@ -66,6 +66,12 @@ class ConfirmFreeOrderAction
 
             $partRequest->update(['status' => RequestStatus::Paid]);
 
+            activity()
+                ->performedOn($partRequest)
+                ->event('free_order_confirmed')
+                ->withProperties(['payment_id' => $payment->id])
+                ->log('Free order confirmed');
+
             Log::channel('payments')->info('Free (無償) order confirmed, no payment charged', [
                 'part_request_id' => $partRequest->id,
                 'payment_id' => $payment->id,

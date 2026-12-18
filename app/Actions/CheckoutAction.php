@@ -121,6 +121,20 @@ class CheckoutAction
                 'status' => $confirmed ? RequestStatus::Paid : RequestStatus::AwaitingPayment,
             ]);
 
+            if ($confirmed) {
+                // Same audit entry as ConfirmStripePaymentAction's, for a
+                // gateway that confirms synchronously (the stub).
+                activity()
+                    ->performedOn($partRequest)
+                    ->event('payment_confirmed')
+                    ->withProperties([
+                        'payment_id' => $payment->id,
+                        'amount' => $payment->amount,
+                        'gateway' => $this->gateway->name(),
+                    ])
+                    ->log('Payment confirmed');
+            }
+
             Log::channel('payments')->info($confirmed ? 'Checkout payment confirmed' : 'Checkout payment started, awaiting confirmation', [
                 'part_request_id' => $partRequest->id,
                 'payment_id' => $payment->id,

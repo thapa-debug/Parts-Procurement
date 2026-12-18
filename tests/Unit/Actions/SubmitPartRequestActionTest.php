@@ -7,6 +7,7 @@ use App\Models\BuyerProfile;
 use App\Models\Maker;
 use App\Models\PartRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
@@ -66,4 +67,16 @@ it('never collides on request_code across multiple requests, even with the null 
     ));
 
     expect($requests->pluck('request_code')->unique())->toHaveCount(5);
+});
+
+it('records the submission in the activity log (the dashboard feed reads it)', function () {
+    $request = app(SubmitPartRequestAction::class)->execute(
+        BuyerProfile::factory()->create(), PartType::Used, Maker::factory()->create()->id,
+        'Crown', 'GRS184-0002255', null, 'Right LED headlight', null, null,
+    );
+
+    $entry = Activity::query()->where('event', 'submitted')->sole();
+
+    expect($entry->subject_type)->toBe(PartRequest::class)
+        ->and($entry->subject_id)->toBe($request->id);
 });

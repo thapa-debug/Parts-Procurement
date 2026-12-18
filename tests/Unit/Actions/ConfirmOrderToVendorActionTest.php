@@ -176,10 +176,11 @@ it('records the order confirmation in the activity log', function () {
 
     app(ConfirmOrderToVendorAction::class)->execute($request, $address);
 
-    $activity = Activity::query()->where('subject_type', PartRequest::class)->where('subject_id', $request->id)->sole();
+    // The checkout above logged its own payment_confirmed entry.
+    $activity = Activity::query()->where('subject_type', PartRequest::class)->where('subject_id', $request->id)
+        ->where('event', 'order_confirmed_to_vendor')->sole();
 
-    expect($activity->event)->toBe('order_confirmed_to_vendor')
-        ->and($activity->causer_id)->toBe($admin->id)
+    expect($activity->causer_id)->toBe($admin->id)
         ->and($activity->properties['confirmed_vendor_id'])->toBe($vendorId)
         ->and($activity->properties['receiving_address_id'])->toBe($address->id)
         ->and($activity->properties['receiving_label'])->toBe('Chiba yard');

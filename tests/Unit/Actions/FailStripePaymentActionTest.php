@@ -6,6 +6,7 @@ use App\Enums\RequestStatus;
 use App\Models\PartRequest;
 use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
@@ -53,4 +54,29 @@ it('leaves the request awaiting_payment after a declined attempt -- never paid',
     app(FailStripePaymentAction::class)->execute('pi_declined_test');
 
     expect($request->fresh()->status)->toBe(RequestStatus::AwaitingPayment);
+});
+
+it('records a failed payment in the activity log, but not for an already-confirmed one', function () {
+    $request = PartRequest::factory()->create(['status' => RequestStatus::AwaitingPayment]);
+    Payment::factory()->create([
+        'part_request_id' => $request->id,
+        'amount' => 52_000,
+        'gateway' => 'stripe',
+        'gateway_reference' => 'pi_test_declined_logged',
+        'status' => PaymentStatus::Pending,
+    ]);
+    Payment::factory()->create([
+        'gateway' => 'stripe',
+        'gateway_reference' => 'pi_test_confirmed_ignored',
+        'status' => PaymentStatus::Confirmed,
+        'paid_at' => now(),
+    ]);
+
+    app(FailStripePaymentAction::class)->execute('pi_test_declined_logged');
+    app(FailStripePaymentAction::class)->execute('pi_test_confirmed_ignored');
+
+    $entry = Activity::query()->where('event', 'payment_failed')->sole();
+
+    expect($entry->subject_id)->toBe($request->id)
+        ->and($entry->getProperty('amount'))->toBe(52_000);
 });

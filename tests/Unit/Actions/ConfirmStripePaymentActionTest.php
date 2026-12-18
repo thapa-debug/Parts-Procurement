@@ -11,6 +11,7 @@ use App\Notifications\PaymentConfirmedAdminNotification;
 use App\Notifications\PaymentConfirmedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
@@ -147,4 +148,25 @@ it('never moves a request backwards -- one already past awaiting_payment keeps i
 
     expect($payment->refresh()->status)->toBe(PaymentStatus::Confirmed)
         ->and($request->fresh()->status)->toBe(RequestStatus::OrderedToVendor);
+});
+
+it('records the confirmed payment in the activity log once, even when the webhook is redelivered', function () {
+    $request = PartRequest::factory()->create(['status' => RequestStatus::AwaitingPayment]);
+    Payment::factory()->create([
+        'part_request_id' => $request->id,
+        'amount' => 61_000,
+        'gateway' => 'stripe',
+        'gateway_reference' => 'pi_test_logged',
+        'status' => PaymentStatus::Pending,
+    ]);
+
+    app(ConfirmStripePaymentAction::class)->execute('pi_test_logged');
+    app(ConfirmStripePaymentAction::class)->execute('pi_test_logged');
+
+    $entry = Activity::query()->where('event', 'payment_confirmed')->sole();
+
+    expect($entry->subject_type)->toBe(PartRequest::class)
+        ->and($entry->subject_id)->toBe($request->id)
+        ->and($entry->getProperty('amount'))->toBe(61_000)
+        ->and($entry->getProperty('gateway'))->toBe('stripe');
 });

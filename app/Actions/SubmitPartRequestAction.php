@@ -49,6 +49,11 @@ class SubmitPartRequestAction
 
             $partRequest->update(['request_code' => PartRequest::generateRequestCode($partRequest->id)]);
 
+            activity()
+                ->performedOn($partRequest)
+                ->event('submitted')
+                ->log('Request submitted');
+
             return $partRequest;
         });
 
