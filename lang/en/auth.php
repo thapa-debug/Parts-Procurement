@@ -173,6 +173,9 @@ return [
         'sent' => 'A new verification link has been sent to your email address.',
         'verified' => 'Your email address has been verified.',
         'already_verified' => 'Your email address is already verified.',
+        // After a forced password change, when the verification link clicked before it had expired.
+        'link_expired_resent' => 'Your password has been changed. Your verification link had expired, so we\'ve sent you a new one.',
+        'link_expired' => 'Your password has been changed. Your verification link had expired -- please use "Resend verification email" above.',
     ],
 
 ];

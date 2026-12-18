@@ -40,12 +40,23 @@ Route::get('/', function () {
     // and doesn't touch the "act" gate at all, since viewing the inbox
     // has never required email verification (CLAUDE.md §14: unverified
     // users can log in and browse, just not act).
+    //
+    // Anything flashed for '/' (e.g. VerifyEmailController's "Your email
+    // address has been verified.") would expire on this second redirect --
+    // a flash lives for exactly one request -- so a vendor or admin would
+    // land on their home page without it. reflash() carries it one more
+    // hop, to where it's actually rendered. (A buyer's '/' renders the page
+    // itself, so their flash never needed this.)
     if (auth()->check() && auth()->user()->isVendor()) {
+        session()->reflash();
+
         return redirect()->route('vendor.inbox');
     }
 
     // Likewise, an admin's home is the dashboard.
     if (auth()->check() && auth()->user()->isAdmin()) {
+        session()->reflash();
+
         return redirect()->route('admin.dashboard');
     }
 

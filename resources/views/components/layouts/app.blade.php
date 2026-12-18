@@ -135,8 +135,11 @@
         {{-- Page content padding 28px 24px 48px (heiwa-design-system.md §1.4). --}}
         <main class="mx-auto {{ $containerWidth }} px-6 pt-7 pb-12">
             @if (session('status'))
-                <div class="mb-5 rounded-card border border-[#bfe3cb] bg-[#e2f4e8] p-4 text-sm text-[#17603a]">
-                    {{ session('status') }}
+                <div class="mb-5 flex items-start gap-2.5 rounded-card border border-[#bfe3cb] bg-[#e2f4e8] p-4 text-sm text-[#17603a]" role="status" data-flash="status">
+                    <svg class="mt-px h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                    </svg>
+                    <span>{{ session('status') }}</span>
                 </div>
             @endif
 

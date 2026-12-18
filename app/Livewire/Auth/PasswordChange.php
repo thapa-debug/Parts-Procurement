@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Actions\ChangePasswordAction;
 use App\Models\User;
+use App\Services\PendingEmailVerification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
@@ -27,7 +28,7 @@ class PasswordChange extends Component
         ];
     }
 
-    public function update(ChangePasswordAction $action): void
+    public function update(ChangePasswordAction $action, PendingEmailVerification $pendingVerification): void
     {
         $this->validate();
 
@@ -38,7 +39,9 @@ class PasswordChange extends Component
 
         session()->flash('status', __('auth.password_change.success'));
 
-        $this->redirect('/');
+        // A verification link clicked before the password was changed
+        // picks up where it left off (or, if it expired, a new one is sent).
+        $this->redirect($pendingVerification->afterPasswordChange($user) ?? '/');
     }
 
     public function render(): View

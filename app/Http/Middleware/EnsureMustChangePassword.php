@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\PendingEmailVerification;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,6 +38,11 @@ use Symfony\Component\HttpFoundation\Response;
  * temporary-upload thumbnail preview `<img>` src) gets the same treatment
  * for symmetry, even though a blocked preview would only break an image,
  * not crash the page.
+ *
+ * A verification-link click caught here isn't dropped: it's remembered
+ * (PendingEmailVerification) and replayed once the password is changed,
+ * so the user's one click still verifies them -- password first, as
+ * CLAUDE.md §14 requires, then the link, re-checked in full.
  */
 class EnsureMustChangePassword
 {
@@ -45,6 +51,8 @@ class EnsureMustChangePassword
         $user = $request->user();
 
         if ($user && $user->must_change_password && ! $request->routeIs('password.change', 'logout', 'default.livewire.update', 'livewire.upload-file', 'livewire.preview-file')) {
+            app(PendingEmailVerification::class)->remember($request);
+
             return redirect()->route('password.change');
         }
 

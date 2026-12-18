@@ -57,4 +57,11 @@ it('has a Japanese draft for every confirmed-order string a vendor sees', functi
     'vendor.request_response.ship.invoice_link',
     'vendor.request_response.ship.invoice_none',
     'vendor.request_response.ship.received_at_label',
+    'auth.verification.banner',
+    'auth.verification.resend_button',
+    'auth.verification.sent',
+    'auth.verification.verified',
+    'auth.verification.already_verified',
+    'auth.verification.link_expired_resent',
+    'auth.verification.link_expired',
 ]);
