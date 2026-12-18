@@ -34,9 +34,15 @@ On the installed 5.x line, a logged model's attribute diff is on the `attribute_
 
 ## The dashboard's Recent activity feed reads the activity log through one display mapping
 
-The admin dashboard's "Recent activity" card (`DashboardMetricsService::recentActivity()`) shows activity-log entries, never their raw `description` text. `App\Enums\ActivityFeedType` is the whole mapping: `LOGGED_EVENTS` lists the (subject model, `event`) pairs the feed reads, `fromActivity()` turns an entry into a type, and each type carries its label (`admin.dashboard.activity.types.*`), icon-tile tone + glyph (`<x-ui.event-icon>`), and the yen amount where there is one: what the buyer paid or was quoted, **never a vendor cost** (`url_priced` logs `cost_price` too; the feed reads only `buyer_price`). An entry the enum doesn't map simply stays out of the feed.
+The admin dashboard's "Recent activity" card (`DashboardMetricsService::recentActivity()`) shows activity-log entries, never their raw `description` text. `App\Enums\ActivityFeedType` is the whole mapping: `LOGGED_EVENTS` lists the (subject model, `event`) pairs the feed reads, `fromActivity()` turns an entry into a type, and each type carries its label (`admin.dashboard.activity.types.*`), its icon tile via `kind()` (see below), and the yen amount where there is one: what the buyer paid or was quoted, **never a vendor cost** (`url_priced` logs `cost_price` too; the feed reads only `buyer_price`). An entry the enum doesn't map simply stays out of the feed.
 
-So **when you add a new `activity()->event(...)` that the admin should see on the dashboard, add it to `ActivityFeedType`** (case, `LOGGED_EVENTS`, `fromActivity()`, tone/icon, lang label) and to `RecentActivityTest`'s dataset. Always give a new entry an `event` name; the feed (and any future filter) keys on it, not on the human-readable description. Entries about a soft-deleted request, or a buyer whose user was deleted, are left out, same as the Needs-attention queues.
+So **when you add a new `activity()->event(...)` that the admin should see on the dashboard, add it to `ActivityFeedType`** (case, `LOGGED_EVENTS`, `fromActivity()`, `kind()`, lang label) and to `RecentActivityTest`'s dataset. Always give a new entry an `event` name; the feed (and any future filter) keys on it, not on the human-readable description. Entries about a soft-deleted request, or a buyer whose user was deleted, are left out, same as the Needs-attention queues.
+
+## Event icon tiles: one scheme, `EventKind`, for the activity feed and the notification bell
+
+The coloured icon tiles (heiwa-design-system.md §3.7) come from a single enum, `App\Enums\EventKind`: each kind has a `tone()` and an `icon()`, and `<x-ui.event-icon :kind="...">` only draws it. The dashboard feed maps to it via `ActivityFeedType::kind()`; the bell (`NotificationCenter::notificationKind()`) maps a notification's stored `data['type']` via `EventKind::forNotificationType()`. Never pick a colour or glyph anywhere else.
+
+**A new notification type needs a line in `forNotificationType()`.** An unmapped type falls back to the neutral `Other` tile (it's never hidden), but `NotificationCenterTest` asserts every key in `lang/en/notifications.php`'s `types` is mapped, so a new notification without a mapping fails the suite.
 
 ## Vendor status: enforced at broadcast, still not at the `act`/login gates
 

@@ -1,5 +1,17 @@
+{{-- Opening/closing is client-side only (Alpine x-show + transition): the
+recent list is already rendered, so the panel never waits on a Livewire
+round-trip. Mark-as-read / mark-all update in place optimistically -- the
+unread look is driven by data-unread, which Alpine flips on click and the
+server re-render then confirms -- never a spinner blanking the list. --}}
 <div
-    x-data="{ open: false }"
+    x-data="{
+        open: false,
+        markRead(row) { row.dataset.unread = 'false' },
+        markAllRead() {
+            $root.querySelectorAll('[data-unread]').forEach((row) => row.dataset.unread = 'false');
+            $refs.badge?.classList.add('hidden');
+        },
+    }"
     x-on:click.outside="open = false"
     x-on:keydown.escape.window="open = false"
     class="relative"
@@ -18,7 +30,7 @@
 
         @if ($unreadCount > 0)
             {{-- §3.7: alert-badge count with a 2px white ring. --}}
-            <span class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-alert-badge px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white">
+            <span x-ref="badge" class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-alert-badge px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white">
                 {{ $unreadCount > 99 ? '99+' : $unreadCount }}
             </span>
         @endif
@@ -27,13 +39,13 @@
     <div
         x-show="open"
         x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 scale-95"
-        x-transition:enter-end="opacity-100 scale-100"
+        x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+        x-transition:enter-end="opacity-100 scale-100 translate-y-0"
         x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100 scale-100"
         x-transition:leave-end="opacity-0 scale-95"
         x-cloak
-        class="absolute right-0 z-50 mt-2 w-80 rounded-md border border-line bg-surface shadow-lg"
+        class="absolute right-0 z-50 mt-2 w-80 origin-top-right rounded-md border border-line bg-surface shadow-lg"
     >
         <div class="flex items-center justify-between border-b border-line px-4 py-2.5">
             <span class="text-sm font-semibold text-ink">{{ __('notifications.center.heading') }}</span>
@@ -41,48 +53,37 @@
             @if ($unreadCount > 0)
                 <button
                     type="button"
+                    x-on:click="markAllRead()"
                     wire:click="markAllAsRead"
                     wire:loading.attr="disabled"
                     wire:target="markAllAsRead"
-                    class="text-xs font-medium text-brand-700 hover:text-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+                    class="text-xs font-medium text-brand-700 transition-opacity hover:text-brand-800 disabled:cursor-default disabled:opacity-60"
                 >
-                    <span wire:loading.remove wire:target="markAllAsRead">{{ __('notifications.center.mark_all_read_button') }}</span>
-                    <span wire:loading wire:target="markAllAsRead" class="inline-flex items-center gap-1">
-                        <span class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-brand-400 border-t-transparent" aria-hidden="true"></span>
-                        {{ __('notifications.center.mark_all_read_button') }}
-                    </span>
+                    {{ __('notifications.center.mark_all_read_button') }}
                 </button>
             @endif
         </div>
 
         <div class="max-h-96 overflow-y-auto">
             @forelse ($notifications as $notification)
-                @php $isUnread = $notification->read_at === null; @endphp
                 <button
                     type="button"
+                    wire:key="notification-{{ $notification->id }}"
+                    data-unread="{{ $notification->read_at === null ? 'true' : 'false' }}"
+                    x-on:click="markRead($el)"
                     wire:click="markAsRead('{{ $notification->id }}')"
                     wire:loading.attr="disabled"
                     wire:target="markAsRead('{{ $notification->id }}')"
-                    class="block w-full border-b border-line px-4 py-3 text-left text-sm last:border-b-0 hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50 {{ $isUnread ? 'bg-brand-50/70' : '' }}"
+                    class="group block w-full border-b border-line px-4 py-3 text-left text-sm transition-colors duration-150 last:border-b-0 hover:bg-surface-muted disabled:cursor-default data-[unread=true]:bg-brand-50/70"
                 >
-                    <div
-                        wire:loading.remove
-                        wire:target="markAsRead('{{ $notification->id }}')"
-                        class="flex items-start gap-2"
-                    >
-                        <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full {{ $isUnread ? 'bg-brand-600' : 'bg-transparent' }}" aria-hidden="true"></span>
-                        <span class="flex-1">
-                            <span class="block {{ $isUnread ? 'font-medium text-ink' : 'text-ink-muted' }}">{{ $this->notificationText($notification) }}</span>
+                    <div class="flex items-start gap-2">
+                        <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-transparent transition-colors group-data-[unread=true]:bg-brand-600" aria-hidden="true"></span>
+                        {{-- §3.7 icon tile -- same scheme as the dashboard's Recent activity feed. --}}
+                        <x-ui.event-icon :kind="$this->notificationKind($notification)" class="mr-1" />
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-ink-muted group-data-[unread=true]:font-medium group-data-[unread=true]:text-ink">{{ $this->notificationText($notification) }}</span>
                             <span class="mt-0.5 block text-xs text-ink-muted">{{ $notification->created_at->diffForHumans() }}</span>
                         </span>
-                    </div>
-                    <div
-                        wire:loading
-                        wire:target="markAsRead('{{ $notification->id }}')"
-                        class="flex items-center gap-2 text-ink-muted"
-                    >
-                        <span class="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-400 border-t-transparent" aria-hidden="true"></span>
-                        <span>{{ $this->notificationText($notification) }}</span>
                     </div>
                 </button>
             @empty

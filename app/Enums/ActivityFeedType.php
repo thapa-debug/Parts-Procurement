@@ -10,8 +10,8 @@ use Spatie\Activitylog\Models\Activity;
 /**
  * The admin dashboard's "Recent activity" display mapping: which
  * activity-log entries appear in the feed, and how each one looks (a label
- * from lang/en/admin.php dashboard.activity.types.*, plus an icon tile
- * tone and icon -- see <x-ui.event-icon>). The log itself is written by
+ * from lang/en/admin.php dashboard.activity.types.*, plus its icon tile via
+ * kind() -- the EventKind scheme the notification bell shares). The log itself is written by
  * the actions and models (activity()->event(...), LogsActivity); this enum
  * only reads it. An entry it doesn't recognize is never shown, so a new
  * kind of log entry stays out of the feed until it's added here.
@@ -104,34 +104,20 @@ enum ActivityFeedType: string
         return $this === self::FreeQuotePresented || $this === self::FreeOrderConfirmed;
     }
 
-    /** The icon tile's colour -- see <x-ui.event-icon>. */
-    public function tone(): string
+    /** The icon tile -- the scheme shared with the notification bell. */
+    public function kind(): EventKind
     {
         return match ($this) {
-            self::PaymentConfirmed, self::FreeOrderConfirmed => 'green',
-            self::QuotePresented, self::FreeQuotePresented, self::UrlPriced => 'orange',
-            self::RequestSubmitted => 'amber',
-            self::OrderConfirmed, self::PurchasedFromUrl => 'blue',
-            self::VendorShipped, self::VendorHandedOver, self::ReceivedAtWarehouse => 'slate',
-            self::ShippedToBuyer, self::Delivered => 'teal',
-            self::BuyerRegistered, self::BuyerApproved => 'grey',
-            self::PaymentFailed => 'red',
-        };
-    }
-
-    /** The icon tile's glyph -- see <x-ui.event-icon>. */
-    public function icon(): string
-    {
-        return match ($this) {
-            self::PaymentConfirmed, self::FreeOrderConfirmed => 'pay',
-            self::QuotePresented, self::FreeQuotePresented, self::UrlPriced => 'quote',
-            self::RequestSubmitted => 'new',
-            self::OrderConfirmed, self::PurchasedFromUrl => 'order',
-            self::VendorShipped, self::VendorHandedOver, self::ShippedToBuyer => 'ship',
-            self::ReceivedAtWarehouse => 'box',
-            self::Delivered => 'check',
-            self::BuyerRegistered, self::BuyerApproved => 'user',
-            self::PaymentFailed => 'fail',
+            self::PaymentConfirmed, self::FreeOrderConfirmed => EventKind::Payment,
+            self::QuotePresented, self::FreeQuotePresented, self::UrlPriced => EventKind::Quote,
+            self::RequestSubmitted => EventKind::NewRequest,
+            self::OrderConfirmed, self::PurchasedFromUrl => EventKind::OrderConfirmed,
+            self::VendorShipped, self::VendorHandedOver => EventKind::VendorShipped,
+            self::ReceivedAtWarehouse => EventKind::AtWarehouse,
+            self::ShippedToBuyer => EventKind::Shipped,
+            self::Delivered => EventKind::Delivered,
+            self::BuyerRegistered, self::BuyerApproved => EventKind::Buyer,
+            self::PaymentFailed => EventKind::Failed,
         };
     }
 

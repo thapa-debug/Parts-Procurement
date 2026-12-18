@@ -249,7 +249,7 @@
                                 : route('admin.buyers.show', $item->buyer);
                         @endphp
                         <li class="flex items-center gap-3 py-2.5" data-activity="{{ $item->type->value }}">
-                            <x-ui.event-icon :tone="$item->type->tone()" :icon="$item->type->icon()" />
+                            <x-ui.event-icon :kind="$item->type->kind()" />
 
                             <div class="min-w-0 flex-1">
                                 <a href="{{ $href }}" class="text-[13px] font-semibold text-ink hover:text-brand">{{ $item->type->label() }}</a>

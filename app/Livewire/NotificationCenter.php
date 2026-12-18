@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Enums\EventKind;
 use Illuminate\Contracts\View\View;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Auth;
@@ -73,6 +74,18 @@ class NotificationCenter extends Component
         }
 
         return __('notifications.types.'.$params['type'], $params);
+    }
+
+    /**
+     * The icon tile for a notification, from its stored type -- the same
+     * EventKind scheme as the admin dashboard's Recent activity feed. An
+     * unmapped type gets the neutral tile; the notification still shows.
+     */
+    public function notificationKind(DatabaseNotification $notification): EventKind
+    {
+        $type = $notification->data['type'] ?? null;
+
+        return EventKind::forNotificationType(is_string($type) ? $type : null);
     }
 
     public function render(): View

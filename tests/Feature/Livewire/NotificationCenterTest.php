@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\EventKind;
 use App\Livewire\NotificationCenter;
 use App\Models\BuyerProfile;
 use App\Models\PartRequest;
@@ -124,4 +125,97 @@ it('never lets a user mark, or discover, another user\'s notification by guessin
         ->call('markAsRead', $ownersNotification->id);
 
     expect($ownersNotification->fresh()->read_at)->toBeNull();
+});
+
+// --- icon tiles (display only; same EventKind scheme as the dashboard feed) ---
+
+/** A stored database notification of $type for $user, as the notify() channel writes it. */
+function storedNotification(User $user, string $type, array $data = []): void
+{
+    $user->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => 'App\\Notifications\\TestNotification',
+        'data' => ['type' => $type, 'url' => '/', 'request_code' => 'REQ-000001', ...$data],
+    ]);
+}
+
+it('renders each notification type with its mapped icon tile', function (string $type, string $kind, string $tone, string $icon) {
+    $user = User::factory()->admin()->create();
+    storedNotification($user, $type);
+
+    $html = Livewire::actingAs($user)->test(NotificationCenter::class)->html();
+
+    expect($html)->toContain('data-kind="'.$kind.'" data-tone="'.$tone.'" data-icon="'.$icon.'"');
+})->with([
+    'payment (buyer)' => ['payment_confirmed', 'payment', 'green', 'pay'],
+    'payment (buyer, free)' => ['payment_confirmed_free', 'payment', 'green', 'pay'],
+    'payment (admin)' => ['payment_confirmed_admin', 'payment', 'green', 'pay'],
+    'payment (admin, free)' => ['payment_confirmed_admin_free', 'payment', 'green', 'pay'],
+    'payment (admin, URL)' => ['payment_confirmed_admin_url', 'payment', 'green', 'pay'],
+    'quote presented' => ['quote_presented', 'quote', 'orange', 'quote'],
+    'URL quote ready' => ['quote_ready', 'quote', 'orange', 'quote'],
+    'quote selected' => ['quote_selected', 'quote', 'orange', 'quote'],
+    'vendor responded' => ['vendor_response_submitted', 'quote', 'orange', 'quote'],
+    'new request' => ['part_request_submitted', 'new_request', 'amber', 'new'],
+    'new inquiry (vendor)' => ['request_broadcast', 'new_request', 'amber', 'new'],
+    'order confirmed' => ['order_confirmed_to_vendor', 'order_confirmed', 'blue', 'order'],
+    'vendor shipped' => ['vendor_shipped', 'vendor_shipped', 'slate', 'ship'],
+    'vendor handed over' => ['vendor_handed_over', 'vendor_shipped', 'slate', 'ship'],
+    'shipped to buyer' => ['order_shipped', 'shipped', 'teal', 'ship'],
+    'delivered' => ['order_delivered', 'delivered', 'teal', 'check'],
+    'buyer registered' => ['buyer_registered', 'buyer', 'grey', 'user'],
+    'buyer approved' => ['buyer_approved', 'buyer', 'grey', 'user'],
+]);
+
+it('maps every notification type the app has a line for -- none falls back to the neutral tile', function () {
+    $lines = (require lang_path('en/notifications.php'))['types'];
+
+    $unmapped = array_values(array_filter(
+        array_keys($lines),
+        fn (string $type) => EventKind::forNotificationType($type) === EventKind::Other,
+    ));
+
+    expect($unmapped)->toBe([]);
+});
+
+it('gives an unmapped type the neutral default tile, and still shows the notification', function () {
+    $user = User::factory()->admin()->create();
+    storedNotification($user, 'some_future_type');
+
+    $html = Livewire::actingAs($user)->test(NotificationCenter::class)->html();
+
+    expect($html)->toContain('data-kind="other" data-tone="grey" data-icon="bell"')
+        ->and(substr_count($html, 'data-kind="'))->toBe(1);
+});
+
+it('keeps the unread count and mark-as-read working alongside the tiles', function () {
+    $admin = User::factory()->admin()->create();
+    $admin->notify(new BuyerApprovedNotification);
+    $admin->notify(new BuyerApprovedNotification);
+    $first = $admin->notifications()->first();
+
+    $component = Livewire::actingAs($admin)->test(NotificationCenter::class);
+
+    expect($component->html())->toMatch('/ring-white">\s*2\s*</')
+        ->and(substr_count($component->html(), 'data-kind="buyer"'))->toBe(2);
+
+    $component->call('markAsRead', $first->id)->assertRedirect(route('buyer.requests.index'));
+
+    expect($first->fresh()->read_at)->not->toBeNull()
+        ->and($admin->unreadNotifications()->count())->toBe(1);
+});
+
+it('renders the recent list up front with each row\'s read state, and no loading spinner', function () {
+    $admin = User::factory()->admin()->create();
+    $admin->notify(new BuyerApprovedNotification);
+    $admin->notify(new BuyerApprovedNotification);
+    $admin->notifications()->latest()->first()->markAsRead();
+
+    $html = Livewire::actingAs($admin)->test(NotificationCenter::class)->html();
+
+    // Opening is client-side (Alpine), so the rows must already be there.
+    expect(substr_count($html, 'data-unread="true"'))->toBe(1)
+        ->and(substr_count($html, 'data-unread="false"'))->toBe(1)
+        ->and(str_contains($html, 'animate-spin'))->toBeFalse()
+        ->and(str_contains($html, 'x-show="open"'))->toBeTrue();
 });

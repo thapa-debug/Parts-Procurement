@@ -1,9 +1,8 @@
-{{-- Event icon tile (heiwa-design-system.md: "colored icon tile (icon +
-color keyed to event type: pay=green, quote=orange, new=amber, ship=teal,
-user, fail=red, clock=slate)"). A 32px rounded square, tinted background,
-1.5px-stroke outline glyph. tone/icon come from ActivityFeedType::tone()
-and ::icon(); an unknown value falls back to grey / clock. --}}
-@props(['tone' => 'grey', 'icon' => 'clock'])
+{{-- Event icon tile (heiwa-design-system.md §3.7): a 32px rounded square,
+tinted background, 1.5px-stroke outline glyph. Which tone and glyph an
+event gets is App\Enums\EventKind's call (shared by the dashboard's Recent
+activity feed and the notification bell); this component only draws it. --}}
+@props(['kind' => \App\Enums\EventKind::Other])
 
 @php
     $tones = [
@@ -28,13 +27,16 @@ and ::icon(); an unknown value falls back to grey / clock. --}}
         'check' => 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
         'user' => 'M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z',
         'fail' => 'M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z',
-        'clock' => 'M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+        'bell' => 'M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0',
     ];
+
+    $tone = $kind->tone();
+    $icon = $kind->icon();
 @endphp
 
-<span {{ $attributes->class(['inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', $tones[$tone] ?? $tones['grey']]) }}
-      data-tone="{{ isset($tones[$tone]) ? $tone : 'grey' }}" data-icon="{{ isset($paths[$icon]) ? $icon : 'clock' }}">
+<span {{ $attributes->class(['inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', $tones[$tone]]) }}
+      data-kind="{{ $kind->value }}" data-tone="{{ $tone }}" data-icon="{{ $icon }}">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $paths[$icon] ?? $paths['clock'] }}" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $paths[$icon] }}" />
     </svg>
 </span>
