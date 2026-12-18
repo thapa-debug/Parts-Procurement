@@ -8,6 +8,7 @@ use App\Services\DashboardKpis;
 use App\Services\DashboardMetricsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -19,12 +20,18 @@ use Livewire\Component;
  */
 class Dashboard extends Component
 {
-    /** A DashboardPeriod value; anything unknown falls back to the default. */
+    /**
+     * A DashboardPeriod value; anything unknown falls back to the default.
+     * Kept in the URL (?period=7d), so a reload or shared link keeps it.
+     */
+    #[Url(except: DashboardPeriod::DEFAULT->value)]
     public string $period = DashboardPeriod::DEFAULT->value;
 
     public function mount(): void
     {
         $this->authorize('viewDashboard', PartRequest::class);
+
+        $this->period = (DashboardPeriod::tryFrom($this->period) ?? DashboardPeriod::DEFAULT)->value;
     }
 
     public function selectPeriod(string $period): void
@@ -62,10 +69,12 @@ class Dashboard extends Component
     {
         $period = DashboardPeriod::tryFrom($this->period) ?? DashboardPeriod::DEFAULT;
         $now = CarbonImmutable::now();
-        ['current' => $current, 'previous' => $previous] = app(DashboardMetricsService::class)->forPeriod($period, $now);
+        $metrics = app(DashboardMetricsService::class);
+        ['current' => $current, 'previous' => $previous] = $metrics->forPeriod($period, $now);
 
         return view('livewire.admin.dashboard', [
             'activePeriod' => $period,
+            'now' => $now,
             // Shown under the selector so "30D" etc. is never ambiguous.
             'range' => $period->range($now),
             'previousRange' => $period->previousRange($now),

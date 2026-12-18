@@ -152,8 +152,47 @@ it('renders the six cards with formatted yen values, the period selector and the
         ])
         ->assertSee('▲ 100.0%', false)
         ->assertSeeHtml("wire:click=\"selectPeriod('7d')\"")
-        ->assertSee('13 Oct 2026 – 11 Nov 2026')
-        ->assertSee('vs 13 Sep 2026 – 12 Oct 2026');
+        ->assertSee('Wednesday, 11 Nov 2026 · figures in JPY · 13 Oct 2026 – 11 Nov 2026, compared with the previous 30 days')
+        ->assertSee(__('admin.dashboard.basis'))
+        ->assertSeeHtml('title="vs 13 Sep 2026 – 12 Oct 2026"');
+});
+
+it('keeps the selected period in the URL, so a reload keeps it', function () {
+    $admin = User::factory()->admin()->create();
+
+    Livewire::withQueryParams(['period' => '7d'])
+        ->actingAs($admin)
+        ->test(Dashboard::class)
+        ->assertSet('period', '7d')
+        ->assertSee('compared with the previous 7 days');
+
+    $this->actingAs($admin)->get(route('admin.dashboard', ['period' => 'ytd']))
+        ->assertOk()
+        ->assertSee('1 Jan 2026 – 11 Nov 2026, compared with the previous year, to the same point');
+});
+
+it('falls back to the default period for an unknown value in the URL', function () {
+    Livewire::withQueryParams(['period' => 'forever'])
+        ->actingAs(User::factory()->admin()->create())
+        ->test(Dashboard::class)
+        ->assertSet('period', '30d');
+});
+
+it('shows a single date for Today, and colours the change chips by direction', function () {
+    paidOrder(60_000, 50_000, 8_000, '2026-11-11 09:00:00'); // today
+    paidOrder(90_000, 80_000, 8_000, '2026-11-10 09:00:00'); // yesterday, same time window
+
+    $html = Livewire::actingAs(User::factory()->admin()->create())
+        ->test(Dashboard::class)
+        ->call('selectPeriod', 'today')
+        ->assertSee('Wednesday, 11 Nov 2026 · figures in JPY · 11 Nov 2026, compared with the previous day, to the same time')
+        ->html();
+
+    // Sales fell (danger tint); margin stayed flat at ¥10,000 (neutral).
+    // (Livewire puts <!--[if BLOCK]--> markers inside @if blocks.)
+    expect($html)->toMatch('/bg-\[#fdeceb\] text-\[#9b1c1c\]">(\s|<!--.*?-->)*▼ 33\.3%/')
+        ->and($html)->toMatch('/bg-\[#f1f3f6\] text-ink-muted">(\s|<!--.*?-->)*0\.0%/')
+        ->and($html)->toContain('title="vs 10 Nov 2026"');
 });
 
 it('marks the selected period as pressed', function () {

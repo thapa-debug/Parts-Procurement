@@ -335,7 +335,16 @@ return [
 
     'dashboard' => [
         'title' => 'Dashboard',
-        'subheading' => 'Sales and margin from orders with a confirmed payment.',
+        // Header subline: ":today · figures in JPY · :range, compared with the previous :length".
+        'subline' => ':today · figures in JPY · :range, compared with the previous :length',
+        'basis' => 'Counts orders with a confirmed payment, by payment date.',
+        'period_lengths' => [
+            'today' => 'day, to the same time',
+            '7d' => '7 days',
+            '30d' => '30 days',
+            'qtd' => 'quarter, to the same point',
+            'ytd' => 'year, to the same point',
+        ],
         'period_label' => 'Reporting period',
         'periods' => [
             'today' => 'Today',
@@ -345,7 +354,7 @@ return [
             'ytd' => 'YTD',
         ],
         'range' => ':from – :to',
-        'compared_with' => 'vs :from – :to',
+        'compared_with' => 'vs :range',
 
         'cards' => [
             'sales_revenue' => 'Sales revenue',
@@ -359,7 +368,7 @@ return [
         'free_orders_note' => '{1} incl. :count free order (¥:amount absorbed)|[2,*] incl. :count free orders (¥:amount absorbed)',
         'paid_orders_only' => 'Paid orders only (free orders excluded)',
         'vs_previous' => 'vs previous',
-        'no_comparison' => '— no previous figure to compare',
+        'no_comparison' => 'No prior figure',
     ],
 
     'request_board' => [
