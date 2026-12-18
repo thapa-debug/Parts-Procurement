@@ -424,6 +424,30 @@ return [
                 'buyer_approved' => 'Buyer approved',
             ],
         ],
+        // The three bottom panels -- last 30 days, independent of the KPI period.
+        'top_vendors' => [
+            'heading' => 'Top vendors',
+            'subline' => 'Orders fulfilled in the last 30 days',
+            'avg_reply' => 'avg quote time :time',
+            'empty' => 'No orders fulfilled yet.',
+        ],
+        'top_buyers' => [
+            'heading' => 'Top buyers',
+            'subline' => 'Spend in the last 30 days',
+            'orders' => '{1} 1 order|[2,*] :count orders',
+            'empty' => 'No paid orders yet.',
+        ],
+        'people' => [
+            'heading' => 'People',
+            'subline' => 'Active in the last 30 days',
+            'active_buyers' => 'Active buyers',
+            'active_buyers_hint' => 'Paid for an order',
+            'registered' => 'of :count registered',
+            'countries' => '{1} 1 country|[2,*] :count countries',
+            'active_vendors' => 'Active vendors',
+            'active_vendors_hint' => 'Sent a quote',
+            'of_vendors' => '{1} of 1 vendor|[2,*] of :count vendors',
+        ],
         'pipeline' => [
             'heading' => 'Pipeline',
             'subline' => '{0} No open requests right now|{1} 1 open request by status, right now|[2,*] :count open requests by status, right now',

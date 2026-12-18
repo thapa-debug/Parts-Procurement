@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -34,6 +35,16 @@ class VendorProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Every reply this vendor has sent (real quotes and no-stock replies).
+     *
+     * @return HasMany<VendorResponse, $this>
+     */
+    public function responses(): HasMany
+    {
+        return $this->hasMany(VendorResponse::class, 'vendor_id');
     }
 
     public function getActivitylogOptions(): LogOptions

@@ -9,10 +9,12 @@ use App\Enums\RequestStatus;
 use App\Models\BuyerProfile;
 use App\Models\PartRequest;
 use App\Models\PresentedQuote;
+use App\Models\VendorProfile;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -216,6 +218,153 @@ class DashboardMetricsService
             'current' => $this->kpis(...$period->range($now)),
             'previous' => $this->kpis(...$period->previousRange($now)),
         ];
+    }
+
+    /** The window the Top vendors / Top buyers / People panels cover. */
+    public const PEOPLE_WINDOW_DAYS = 30;
+
+    /**
+     * Vendors ranked by orders fulfilled in the last 30 days: requests
+     * confirmed to them that reached received, dated by delivered_at
+     * (updated_at for older rows without one -- same as pipeline()).
+     * Reference-URL orders have no confirmed vendor, so never count.
+     * Ties go to the vendor with the lower id, so the order is stable.
+     *
+     * @return Collection<int, DashboardTopVendor>
+     */
+    public function topVendors(CarbonImmutable $now, int $limit = 5): Collection
+    {
+        $since = $now->subDays(self::PEOPLE_WINDOW_DAYS);
+
+        $counts = PartRequest::query()
+            ->where('status', RequestStatus::Received)
+            ->whereNotNull('confirmed_vendor_id')
+            ->whereHas('confirmedVendor.user')
+            ->whereRaw('COALESCE(delivered_at, updated_at) >= ?', [$since])
+            ->toBase()
+            ->selectRaw('confirmed_vendor_id, COUNT(*) AS fulfilled')
+            ->groupBy('confirmed_vendor_id')
+            ->orderByDesc('fulfilled')
+            ->orderBy('confirmed_vendor_id')
+            ->limit($limit)
+            ->pluck('fulfilled', 'confirmed_vendor_id');
+
+        $vendors = VendorProfile::query()->whereIn('id', $counts->keys())->get()->keyBy('id');
+        $replyMinutes = $this->averageReplyMinutes($counts->keys()->all(), $since);
+
+        return $counts->map(fn ($fulfilled, $vendorId) => new DashboardTopVendor(
+            vendor: $vendors[$vendorId],
+            fulfilled: (int) $fulfilled,
+            avgReplyMinutes: $replyMinutes[$vendorId] ?? null,
+        ))->values();
+    }
+
+    /**
+     * Buyers ranked by spend in the last 30 days: the snapshotted
+     * buyer_price of their orders whose payment was confirmed in the
+     * window -- the same "paid order" the KPI cards count. A buyer whose
+     * only orders were free (¥0) isn't ranked. Ties: more orders first,
+     * then the lower id.
+     *
+     * @return Collection<int, DashboardTopBuyer>
+     */
+    public function topBuyers(CarbonImmutable $now, int $limit = 5): Collection
+    {
+        $rows = $this->paidInWindow($now)
+            ->whereHas('buyer.user')
+            ->toBase()
+            ->selectRaw('buyer_id, COALESCE(SUM(buyer_price), 0) AS spend, COUNT(*) AS orders')
+            ->groupBy('buyer_id')
+            ->havingRaw('COALESCE(SUM(buyer_price), 0) > 0')
+            ->orderByDesc('spend')
+            ->orderByDesc('orders')
+            ->orderBy('buyer_id')
+            ->limit($limit)
+            ->get();
+
+        $buyers = BuyerProfile::query()
+            ->with('country:id,name')
+            ->whereIn('id', $rows->pluck('buyer_id'))
+            ->get()
+            ->keyBy('id');
+
+        return $rows->map(fn (object $row) => new DashboardTopBuyer(
+            buyer: $buyers[$row->buyer_id],
+            spend: (int) $row->spend,
+            orders: (int) $row->orders,
+        ))->values();
+    }
+
+    public function people(CarbonImmutable $now): DashboardPeople
+    {
+        $since = $now->subDays(self::PEOPLE_WINDOW_DAYS);
+        $buyers = BuyerProfile::query()->whereHas('user');
+        $vendors = VendorProfile::query()->whereHas('user');
+
+        return new DashboardPeople(
+            activeBuyers: $this->paidInWindow($now)->whereHas('buyer.user')->distinct()->count('buyer_id'),
+            registeredBuyers: (clone $buyers)->count(),
+            buyerCountries: (clone $buyers)->whereNotNull('country_id')->distinct()->count('country_id'),
+            activeVendors: (clone $vendors)
+                ->whereHas('responses', fn (EloquentBuilder $query) => $query
+                    ->where('is_no_stock', false)
+                    ->where('created_at', '>=', $since)
+                    ->whereHas('partRequest'))
+                ->count(),
+            totalVendors: (clone $vendors)->count(),
+        );
+    }
+
+    /**
+     * Requests whose payment was confirmed in the 30 days up to $now.
+     *
+     * @return EloquentBuilder<PartRequest>
+     */
+    private function paidInWindow(CarbonImmutable $now): EloquentBuilder
+    {
+        $since = $now->subDays(self::PEOPLE_WINDOW_DAYS);
+
+        return PartRequest::query()->whereExists(function (Builder $query) use ($since, $now) {
+            $query->selectRaw('1')
+                ->from('payments')
+                ->whereColumn('payments.part_request_id', 'part_requests.id')
+                ->where('payments.status', PaymentStatus::Confirmed->value)
+                ->where('payments.paid_at', '>=', $since)
+                ->where('payments.paid_at', '<', $now);
+        });
+    }
+
+    /**
+     * Per vendor, the mean time from being invited (request_vendor) to
+     * sending a real quote, over quotes sent since $since. Averaged in PHP
+     * over a handful of rows -- portable, where a SQL date difference
+     * differs between MySQL and sqlite.
+     *
+     * @param  list<int|string>  $vendorIds
+     * @return array<int, int> vendor id => minutes
+     */
+    private function averageReplyMinutes(array $vendorIds, CarbonImmutable $since): array
+    {
+        if ($vendorIds === []) {
+            return [];
+        }
+
+        return DB::table('vendor_responses')
+            ->join('request_vendor', fn ($join) => $join
+                ->on('request_vendor.part_request_id', '=', 'vendor_responses.part_request_id')
+                ->on('request_vendor.vendor_id', '=', 'vendor_responses.vendor_id'))
+            ->join('part_requests', 'part_requests.id', '=', 'vendor_responses.part_request_id')
+            ->whereNull('part_requests.deleted_at')
+            ->whereIn('vendor_responses.vendor_id', $vendorIds)
+            ->where('vendor_responses.is_no_stock', false)
+            ->where('vendor_responses.created_at', '>=', $since)
+            ->whereNotNull('request_vendor.invited_at')
+            ->get(['vendor_responses.vendor_id', 'vendor_responses.created_at', 'request_vendor.invited_at'])
+            ->groupBy('vendor_id')
+            ->map(fn ($replies) => (int) round($replies->avg(
+                fn (object $reply) => max(0, CarbonImmutable::parse($reply->invited_at)->diffInMinutes(CarbonImmutable::parse($reply->created_at), false)),
+            )))
+            ->all();
     }
 
     /** KPI totals for orders whose payment was confirmed in [from, to). */

@@ -284,4 +284,89 @@
             @endif
         </x-ui.card>
     </div>
+
+    {{-- Top vendors / Top buyers / People: the last 30 days, a fixed
+    window independent of the KPI period (DashboardMetricsService::
+    topVendors(), topBuyers(), people()). Bars are relative to the top
+    row. --}}
+    <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <x-ui.card data-panel="top-vendors">
+            <h2 class="text-base font-[650] text-ink">{{ __('admin.dashboard.top_vendors.heading') }}</h2>
+            <p class="mt-1 text-[13px] text-ink-muted">{{ __('admin.dashboard.top_vendors.subline') }}</p>
+
+            @if ($topVendors->isEmpty())
+                <p class="mt-4 text-[13px] text-ink-muted">{{ __('admin.dashboard.top_vendors.empty') }}</p>
+            @else
+                @php $topFulfilled = $topVendors->first()->fulfilled; @endphp
+                <ol class="mt-4 space-y-3.5">
+                    @foreach ($topVendors as $row)
+                        <li data-vendor="{{ $row->vendor->id }}">
+                            <div class="flex items-baseline justify-between gap-3">
+                                <a href="{{ route('admin.vendors.show', $row->vendor) }}" class="truncate text-[13px] font-semibold text-ink hover:text-brand">{{ $row->vendor->company_name }}</a>
+                                <span class="shrink-0 text-[13px] font-semibold text-ink tabular-nums">{{ number_format($row->fulfilled) }}</span>
+                            </div>
+                            <div class="mt-1.5 h-1.5 rounded-full bg-[#f1f3f6]">
+                                <div class="h-1.5 rounded-full bg-brand" style="width: {{ round($row->fulfilled / $topFulfilled * 100) }}%"></div>
+                            </div>
+                            @if ($row->avgReplyForHumans())
+                                <p class="mt-1 text-xs text-ink-muted tabular-nums">{{ __('admin.dashboard.top_vendors.avg_reply', ['time' => $row->avgReplyForHumans()]) }}</p>
+                            @endif
+                        </li>
+                    @endforeach
+                </ol>
+            @endif
+        </x-ui.card>
+
+        <x-ui.card data-panel="top-buyers">
+            <h2 class="text-base font-[650] text-ink">{{ __('admin.dashboard.top_buyers.heading') }}</h2>
+            <p class="mt-1 text-[13px] text-ink-muted">{{ __('admin.dashboard.top_buyers.subline') }}</p>
+
+            @if ($topBuyers->isEmpty())
+                <p class="mt-4 text-[13px] text-ink-muted">{{ __('admin.dashboard.top_buyers.empty') }}</p>
+            @else
+                @php $topSpend = $topBuyers->first()->spend; @endphp
+                <ol class="mt-4 space-y-3.5">
+                    @foreach ($topBuyers as $row)
+                        <li data-buyer="{{ $row->buyer->id }}">
+                            <div class="flex items-baseline justify-between gap-3">
+                                <a href="{{ route('admin.buyers.show', $row->buyer) }}" class="truncate text-[13px] font-semibold text-ink hover:text-brand">{{ $row->buyer->company_name }}</a>
+                                <span class="shrink-0 whitespace-nowrap text-[13px] font-semibold text-ink tabular-nums">¥{{ number_format($row->spend) }}</span>
+                            </div>
+                            <div class="mt-1.5 h-1.5 rounded-full bg-[#f1f3f6]">
+                                <div class="h-1.5 rounded-full bg-[#15803d]" style="width: {{ round($row->spend / $topSpend * 100) }}%"></div>
+                            </div>
+                            <p class="mt-1 text-xs text-ink-muted tabular-nums">
+                                {{ trans_choice('admin.dashboard.top_buyers.orders', $row->orders, ['count' => number_format($row->orders)]) }}@if ($row->buyer->country) · {{ $row->buyer->country->name }}@endif
+                            </p>
+                        </li>
+                    @endforeach
+                </ol>
+            @endif
+        </x-ui.card>
+
+        <x-ui.card data-panel="people">
+            <h2 class="text-base font-[650] text-ink">{{ __('admin.dashboard.people.heading') }}</h2>
+            <p class="mt-1 text-[13px] text-ink-muted">{{ __('admin.dashboard.people.subline') }}</p>
+
+            <dl class="mt-4 divide-y divide-line-soft">
+                <div class="pb-4" data-people="buyers">
+                    <dt class="text-[13px] font-medium text-ink-muted">{{ __('admin.dashboard.people.active_buyers') }} <span class="text-ink-faint">· {{ __('admin.dashboard.people.active_buyers_hint') }}</span></dt>
+                    <dd class="mt-1 flex items-baseline gap-2">
+                        <span class="text-[26px] font-[650] leading-none text-ink tabular-nums">{{ number_format($people->activeBuyers) }}</span>
+                        <span class="text-[13px] text-ink-muted tabular-nums">
+                            {{ __('admin.dashboard.people.registered', ['count' => number_format($people->registeredBuyers)]) }}
+                            · {{ trans_choice('admin.dashboard.people.countries', $people->buyerCountries, ['count' => number_format($people->buyerCountries)]) }}
+                        </span>
+                    </dd>
+                </div>
+                <div class="pt-4" data-people="vendors">
+                    <dt class="text-[13px] font-medium text-ink-muted">{{ __('admin.dashboard.people.active_vendors') }} <span class="text-ink-faint">· {{ __('admin.dashboard.people.active_vendors_hint') }}</span></dt>
+                    <dd class="mt-1 flex items-baseline gap-2">
+                        <span class="text-[26px] font-[650] leading-none text-ink tabular-nums">{{ number_format($people->activeVendors) }}</span>
+                        <span class="text-[13px] text-ink-muted tabular-nums">{{ trans_choice('admin.dashboard.people.of_vendors', $people->totalVendors, ['count' => number_format($people->totalVendors)]) }}</span>
+                    </dd>
+                </div>
+            </dl>
+        </x-ui.card>
+    </div>
 </div>

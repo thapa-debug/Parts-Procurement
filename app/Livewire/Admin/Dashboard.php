@@ -112,6 +112,9 @@ class Dashboard extends Component
             // Live snapshots, independent of the KPI period.
             'queues' => $metrics->needsAttention(),
             'activity' => $metrics->recentActivity(self::ACTIVITY_LIMIT),
+            'topVendors' => $metrics->topVendors($now),
+            'topBuyers' => $metrics->topBuyers($now),
+            'people' => $metrics->people($now),
             'queueLinks' => static::queueLinks(),
             'pipeline' => $metrics->pipeline($now),
             'needsAction' => array_map(fn (RequestStatus $status) => $status->value, self::NEEDS_ACTION),
