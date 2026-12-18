@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\DashboardPeriod;
+use App\Enums\RequestStatus;
 use App\Models\PartRequest;
 use App\Services\DashboardKpis;
 use App\Services\DashboardMetricsService;
@@ -20,6 +21,13 @@ use Livewire\Component;
  */
 class Dashboard extends Component
 {
+    /**
+     * Pipeline rows given the warm "needs your action" treatment
+     * (heiwa-design-system.md §2/§3.5): the statuses where the admin is
+     * the one who must move the request on.
+     */
+    public const NEEDS_ACTION = [RequestStatus::New, RequestStatus::Paid, RequestStatus::AtWarehouse];
+
     /**
      * A DashboardPeriod value; anything unknown falls back to the default.
      * Kept in the URL (?period=7d), so a reload or shared link keeps it.
@@ -80,6 +88,9 @@ class Dashboard extends Component
             'previousRange' => $period->previousRange($now),
             'cards' => $this->cards($current, $previous),
             'kpis' => $current,
+            // A live snapshot, independent of the KPI period.
+            'pipeline' => $metrics->pipeline($now),
+            'needsAction' => array_map(fn (RequestStatus $status) => $status->value, self::NEEDS_ACTION),
         ])->title(__('admin.dashboard.title'))
             ->layoutData(['wide' => true]);
     }

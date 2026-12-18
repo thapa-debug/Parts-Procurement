@@ -110,4 +110,59 @@
             </x-ui.card>
         @endforeach
     </div>
+
+    {{-- Pipeline: open requests by status RIGHT NOW -- a live snapshot,
+    not tied to the period above (DashboardMetricsService::pipeline()).
+    Dot colour and label come from config/statuses.php; the needs-action
+    statuses get the warm row (§3.5). Bars are relative to the largest
+    count. --}}
+    <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <x-ui.card>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-[650] text-ink">{{ __('admin.dashboard.pipeline.heading') }}</h2>
+                    <p class="mt-1 text-[13px] text-ink-muted tabular-nums">
+                        {{ trans_choice('admin.dashboard.pipeline.subline', $pipeline->totalOpen(), ['count' => number_format($pipeline->totalOpen())]) }}
+                    </p>
+                </div>
+                <a href="{{ route('admin.requests.index') }}" class="text-[13px] font-semibold text-brand hover:text-brand-deep">
+                    {{ __('admin.dashboard.pipeline.board_link') }} <span aria-hidden="true">&rarr;</span>
+                </a>
+            </div>
+
+            <ul class="mt-4 space-y-1">
+                @foreach ($pipeline->open as $status => $count)
+                    @php
+                        $config = config("statuses.{$status}");
+                        $warm = in_array($status, $needsAction, true);
+                        $width = $pipeline->maxCount() === 0 ? 0 : round($count / $pipeline->maxCount() * 100, 1);
+                    @endphp
+                    <li
+                        wire:key="pipeline-{{ $status }}"
+                        data-status="{{ $status }}"
+                        @class([
+                            'grid grid-cols-[minmax(0,14rem)_1fr_3rem] items-center gap-3 rounded-field px-2.5 py-1.5 text-[13px]',
+                            'bg-[#fff4ea]' => $warm,
+                        ])
+                    >
+                        <span class="flex min-w-0 items-center gap-2">
+                            <span class="size-2 shrink-0 rounded-full" style="background: {{ $config['dot'] }}" aria-hidden="true"></span>
+                            <span @class(['truncate', 'font-semibold text-ink' => $warm, 'text-ink-muted' => ! $warm])>{{ __($config['admin_label']) }}</span>
+                            @if ($warm)
+                                <span class="sr-only">({{ __('admin.dashboard.pipeline.needs_action') }})</span>
+                            @endif
+                        </span>
+                        <span class="h-2 overflow-hidden rounded-full bg-[#f1f3f6]" aria-hidden="true">
+                            <span class="block h-full rounded-full" style="width: {{ $width }}%; background: {{ $config['dot'] }}"></span>
+                        </span>
+                        <span @class(['text-right tabular-nums', 'font-semibold text-ink' => $warm, 'text-ink' => ! $warm])>{{ number_format($count) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+
+            <p class="mt-4 border-t border-line-soft pt-3 text-xs text-ink-muted tabular-nums">
+                {{ __('admin.dashboard.pipeline.closed_footer', ['received' => number_format($pipeline->receivedLast30Days), 'failed' => number_format($pipeline->failedLast30Days)]) }}
+            </p>
+        </x-ui.card>
+    </div>
 </div>

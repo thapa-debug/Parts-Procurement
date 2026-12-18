@@ -369,6 +369,15 @@ return [
         'paid_orders_only' => 'Paid orders only (free orders excluded)',
         'vs_previous' => 'vs previous',
         'no_comparison' => 'No prior figure',
+
+        // Pipeline panel: a live snapshot, not tied to the period above.
+        'pipeline' => [
+            'heading' => 'Pipeline',
+            'subline' => '{0} No open requests right now|{1} 1 open request by status, right now|[2,*] :count open requests by status, right now',
+            'board_link' => 'Open request board',
+            'needs_action' => 'Needs your action',
+            'closed_footer' => 'Closed in last 30 days: :received received · :failed procurement failed',
+        ],
     ],
 
     'request_board' => [

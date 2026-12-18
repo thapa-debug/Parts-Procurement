@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\DashboardPeriod;
 use App\Enums\PaymentStatus;
+use App\Enums\RequestStatus;
 use App\Models\PartRequest;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -31,6 +32,61 @@ use Illuminate\Database\Query\Builder;
  */
 class DashboardMetricsService
 {
+    /**
+     * The Pipeline panel's open statuses, in lifecycle order -- every
+     * non-terminal status. received and procurement_failed are closed.
+     */
+    public const OPEN_STATUSES = [
+        RequestStatus::New,
+        RequestStatus::VendorInquiry,
+        RequestStatus::Quoted,
+        RequestStatus::AwaitingPayment,
+        RequestStatus::Paid,
+        RequestStatus::OrderedToVendor,
+        RequestStatus::InTransitToUs,
+        RequestStatus::AtWarehouse,
+        RequestStatus::Shipped,
+    ];
+
+    /**
+     * Open requests by status right now, and what closed in the 30 days up
+     * to $now -- two grouped queries. Soft-deleted requests are excluded
+     * (Eloquent's default scope).
+     *
+     * Closing date: a received request's delivered_at (falling back to
+     * updated_at for one closed before that column existed). A
+     * procurement_failed request has no dedicated timestamp yet -- nothing
+     * sets that status today -- so its updated_at stands in for it.
+     */
+    public function pipeline(CarbonImmutable $now): DashboardPipeline
+    {
+        $counts = PartRequest::query()
+            ->whereIn('status', array_map(fn (RequestStatus $status) => $status->value, self::OPEN_STATUSES))
+            ->toBase()
+            ->selectRaw('status, COUNT(*) AS aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $open = [];
+        foreach (self::OPEN_STATUSES as $status) {
+            $open[$status->value] = (int) ($counts[$status->value] ?? 0);
+        }
+
+        $since = $now->subDays(30);
+        $closed = PartRequest::query()
+            ->toBase()
+            ->selectRaw('COALESCE(SUM(CASE WHEN status = ? AND COALESCE(delivered_at, updated_at) >= ? THEN 1 ELSE 0 END), 0) AS received', [RequestStatus::Received->value, $since])
+            ->selectRaw('COALESCE(SUM(CASE WHEN status = ? AND updated_at >= ? THEN 1 ELSE 0 END), 0) AS failed', [RequestStatus::ProcurementFailed->value, $since])
+            ->whereIn('status', [RequestStatus::Received->value, RequestStatus::ProcurementFailed->value])
+            ->first();
+
+        return new DashboardPipeline(
+            open: $open,
+            receivedLast30Days: (int) $closed?->received,
+            failedLast30Days: (int) $closed?->failed,
+        );
+    }
+
     /**
      * The period's KPIs and its like-for-like previous period's, for the
      * vs-previous comparison (two aggregate queries in total).
